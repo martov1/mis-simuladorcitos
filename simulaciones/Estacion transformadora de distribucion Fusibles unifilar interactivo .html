@@ -1,0 +1,2297 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+  <title>SET 3D — 13,2 / 0,4 kV (630 kVA) | IEC · AEA · IRAM · Fusibles NH · Unifilar</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: 'Inter', sans-serif; background: #0b1120; color: #e2e8f0; overflow: hidden; user-select: none; -webkit-tap-highlight-color: transparent; }
+    .mono { font-family: 'JetBrains Mono', monospace; }
+    #viewport { position: fixed; inset: 0; z-index: 1; }
+    #viewport canvas { display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; }
+    #viewport canvas:active { cursor: grabbing; }
+    #labels-layer, #seq-callouts { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
+    #labels-layer { z-index: 5; } #seq-callouts { z-index: 16; }
+    .label-3d { position: absolute; transform: translate(-50%,-100%); background: rgba(15,23,42,.88); border: 1px solid rgba(148,163,184,.35); color: #f1f5f9; padding: 3px 7px; border-radius: 6px; font-size: 11px; font-weight: 600; white-space: nowrap; backdrop-filter: blur(6px); pointer-events: auto; cursor: pointer; }
+    .label-3d:hover { border-color: #38bdf8; z-index: 20; }
+    .dot { display: inline-block; width: 7px; height: 7px; border-radius: 99px; margin-right: 5px; vertical-align: middle; }
+    .hud { background: rgba(15,23,42,.85); backdrop-filter: blur(12px); border: 1px solid rgba(148,163,184,.22); box-shadow: 0 12px 30px rgba(0,0,0,.45); }
+    .scroll::-webkit-scrollbar { width: 5px; height: 5px; }
+    .scroll::-webkit-scrollbar-thumb { background: rgba(100,116,139,.55); border-radius: 4px; }
+    @keyframes pulse-fast { 0%,100%{opacity:1} 50%{opacity:.35} }
+    .pulse-fast { animation: pulse-fast .8s infinite; }
+    .win { position: fixed; display: flex; flex-direction: column; overflow: hidden; z-index: 22; touch-action: none; }
+    .win.active { border-color: rgba(56,189,248,.55); }
+    .win-hd { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; background: rgba(15,23,42,.75); border-bottom: 1px solid rgba(148,163,184,.18); cursor: grab; flex-shrink: 0; }
+    .win-hd:active { cursor: grabbing; }
+    .win-bd { flex: 1; min-height: 0; overflow-y: auto; touch-action: pan-y; }
+    .win.min { height: auto !important; min-height: 0 !important; }
+    .win.min .win-hd { border-bottom: none; }
+    .win.min .win-bd, .win.min .win-rz { display: none !important; }
+    .win-rz { position: absolute; right: 0; bottom: 0; width: 20px; height: 20px; cursor: nwse-resize; z-index: 5; display: flex; align-items: flex-end; justify-content: flex-end; padding: 3px; color: rgba(148,163,184,.65); }
+    .seq-callout { position: absolute; transform: translate(-50%, calc(-100% - 14px)); background: rgba(15,23,42,.94); border: 2px solid var(--c,#38bdf8); color: #f8fafc; padding: 6px 10px; border-radius: 10px; font-size: 11px; max-width: 230px; box-shadow: 0 10px 26px rgba(0,0,0,.65); animation: bob 1.5s ease-in-out infinite; }
+    .seq-callout::after { content:''; position:absolute; left:50%; bottom:-8px; transform:translateX(-50%); border:7px solid transparent; border-top:8px solid var(--c,#38bdf8); border-bottom:0; }
+    @keyframes bob { 0%,100%{transform:translate(-50%,calc(-100% - 14px))} 50%{transform:translate(-50%,calc(-100% - 20px))} }
+    #seq-hud { position: fixed; top: 66px; left: 50%; transform: translateX(-50%); width: min(520px, calc(100vw - 20px)); z-index: 37; }
+    .btn-top { padding: 6px 10px; border-radius: 8px; background: rgba(30,41,59,.85); border: 1px solid #475569; color: #e2e8f0; font-size: 12px; font-weight: 600; }
+    .btn-top:hover { background: #334155; }
+
+    /* === DIAGRAMA UNIFILAR INTERACTIVO === */
+    #win-uni { position: fixed; display: flex; flex-direction: column; overflow: hidden; z-index: 28; touch-action: none; transition: opacity .18s ease, box-shadow .18s ease; }
+    #win-uni.hidden { display: none !important; }
+    #win-uni.uni-mini { background: rgba(11, 17, 32, .82); border-color: rgba(56, 189, 248, .55); box-shadow: 0 10px 28px rgba(0,0,0,.65); }
+    #win-uni.uni-mini .win-hd { padding: 5px 8px; }
+    #win-uni.uni-mini .uni-footer, #win-uni.uni-mini .uni-hide-mini { display: none !important; }
+    #win-uni .win-bd { overflow: hidden; display: flex; align-items: center; justify-content: center; padding: 6px; touch-action: none; }
+    #win-uni.uni-mini .win-bd { padding: 4px; }
+    .u-click { cursor: pointer; }
+    .u-click:hover { filter: drop-shadow(0 0 6px rgba(56, 189, 248, .95)); }
+    .u-blade { transition: transform .24s ease; transform-box: view-box; }
+    .u-flow { stroke-dasharray: 9 6; animation: uniFlow .75s linear infinite; }
+    .u-flow-fast { stroke-dasharray: 6 5; animation: uniFlow .24s linear infinite; }
+    @keyframes uniFlow { to { stroke-dashoffset: -30; } }
+    .u-pulse { animation: pulse-fast .7s infinite; }
+  </style>
+</head>
+<body>
+  <div id="viewport"></div>
+  <div id="labels-layer"></div>
+  <div id="seq-callouts"></div>
+
+  <!-- BARRA SUPERIOR SCADA -->
+  <header class="fixed top-2 left-2 right-2 z-20 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+    <div class="hud rounded-xl px-3 py-2 flex items-center gap-3 pointer-events-auto max-w-full">
+      <div class="w-8 h-8 rounded-lg bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-amber-400 font-bold">⚡</div>
+      <div class="min-w-0">
+        <h1 class="text-xs sm:text-sm font-bold text-slate-100 truncate">SET 13,2 / 0,4 kV · 630 kVA (Dyn11)</h1>
+        <p class="text-[10px] text-slate-400 truncate">IEC 62271 · IEC 60282-1 · IEC 60269-2 (NH) · AEA 95403 · IRAM 2281</p>
+      </div>
+      <button id="btn-docs" class="px-2.5 py-1.5 rounded-lg bg-sky-500/20 hover:bg-sky-500/35 border border-sky-400/40 text-sky-300 text-[11px] font-semibold shrink-0">📖 Fases 1 y 2</button>
+    </div>
+
+    <div class="hud rounded-xl px-3 py-1.5 hidden lg:flex items-center gap-3 pointer-events-auto mono text-xs">
+      <div><div class="text-[9px] text-slate-400">TENSIÓN MT</div><b id="sc-vmt" class="text-amber-400">13.20 kV</b></div>
+      <div class="h-5 w-px bg-slate-700"></div>
+      <div><div class="text-[9px] text-slate-400">CORR. MT</div><b id="sc-imt" class="text-sky-300">27.6 A</b></div>
+      <div class="h-5 w-px bg-slate-700"></div>
+      <div><div class="text-[9px] text-slate-400">TENSIÓN BT</div><b id="sc-vbt" class="text-emerald-400">400 V</b></div>
+      <div class="h-5 w-px bg-slate-700"></div>
+      <div><div class="text-[9px] text-slate-400">CORR. BT</div><b id="sc-ibt" class="text-emerald-300">909 A</b></div>
+      <div class="h-5 w-px bg-slate-700"></div>
+      <div class="flex items-center gap-1.5"><span id="sc-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span><b id="sc-txt" class="text-emerald-300 text-[11px]">SERVICIO NORMAL</b></div>
+    </div>
+
+    <div class="hud rounded-xl px-2 py-1.5 flex items-center gap-1.5 pointer-events-auto flex-wrap">
+      <button id="btn-uni" class="px-2.5 py-1.5 rounded-lg bg-cyan-500/25 hover:bg-cyan-500/40 border border-cyan-400/55 text-cyan-200 text-xs font-semibold">📐 <span class="hidden sm:inline">Unifilar</span></button>
+      <button id="btn-curr" class="px-2.5 py-1.5 rounded-lg bg-amber-500/25 border border-amber-400/50 text-amber-200 text-xs font-semibold">⚡ <span class="hidden sm:inline">Corriente: </span><span id="curr-lbl">ON</span></button>
+      <button id="btn-xray" class="btn-top">⏚ <span class="hidden sm:inline">Subsuelo</span></button>
+      <button id="btn-lbls" class="btn-top">🏷️ <span class="hidden md:inline">Etiquetas</span></button>
+      <button id="btn-snd" class="btn-top">🔊</button>
+      <button id="btn-minall" class="btn-top">⊟ <span class="hidden sm:inline">Ventanas</span></button>
+      <button id="btn-layout" class="px-2.5 py-1.5 rounded-lg bg-sky-500/20 hover:bg-sky-500/35 border border-sky-400/40 text-sky-200 text-xs font-semibold">⊞ <span class="hidden md:inline">Ordenar</span></button>
+    </div>
+  </header>
+
+  <!-- VENTANAS FLOTANTES -->
+  <section id="win-cat" class="win hud rounded-xl" data-mw="220" data-mh="160">
+    <div class="win-hd"><div class="flex items-center gap-1.5 truncate"><span class="text-slate-400 text-xs">⋮⋮</span><h2 class="text-xs font-bold uppercase text-slate-200 truncate">Resaltar Sistemas</h2></div><button class="w-min w-6 h-6 rounded bg-slate-800 border border-slate-600 text-xs font-bold">—</button></div>
+    <div class="win-bd p-2.5 scroll"><div id="cat-list" class="grid gap-1.5"></div></div>
+    <div class="win-rz">◢</div>
+  </section>
+
+  <section id="win-insp" class="win hud rounded-xl" data-mw="220" data-mh="140">
+    <div class="win-hd"><div class="flex items-center gap-1.5 truncate"><span class="text-slate-400 text-xs">⋮⋮</span><span id="insp-tag" class="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-400/30 truncate">INSPECTOR TÉCNICO</span></div><button class="w-min w-6 h-6 rounded bg-slate-800 border border-slate-600 text-xs font-bold">—</button></div>
+    <div class="win-bd p-3 scroll">
+      <h3 id="insp-title" class="text-xs font-bold text-white mb-1">Subestación Transformadora 13,2/0,4 kV</h3>
+      <p id="insp-desc" class="text-[11px] text-slate-300 leading-relaxed mb-2">Seleccioná una categoría o hacé clic en cualquier equipo 3D (incluidos los seccionadores y fusibles NH) para ver sus parámetros eléctricos.</p>
+      <div id="insp-specs" class="space-y-1 text-[11px] mono text-slate-300 border-t border-slate-700/70 pt-2"></div>
+    </div>
+    <div class="win-rz">◢</div>
+  </section>
+
+  <section id="win-man" class="win hud rounded-xl" data-mw="260" data-mh="180">
+    <div class="win-hd">
+      <div class="flex items-center gap-1.5 truncate"><span class="text-slate-400 text-xs">⋮⋮</span><h2 class="text-xs font-bold uppercase text-cyan-300 truncate">Panel de Maniobras</h2></div>
+      <div class="flex items-center gap-2 shrink-0">
+        <label class="flex items-center gap-1 text-[10px] text-slate-300 cursor-pointer"><input id="chk-lock" type="checkbox" checked class="accent-emerald-400 w-3.5 h-3.5" />Enclav.</label>
+        <button class="w-min w-6 h-6 rounded bg-slate-800 border border-slate-600 text-xs font-bold">—</button>
+      </div>
+    </div>
+    <div class="win-bd p-2.5 flex flex-col gap-2 scroll">
+      <div class="space-y-1.5 bg-slate-900/50 border border-slate-700/60 rounded-lg p-2">
+        <div class="flex items-center justify-between text-[10px]">
+          <span class="text-slate-400 font-semibold uppercase">Secuencias Guiadas</span>
+          <div class="inline-flex rounded bg-slate-950/80 p-0.5 border border-slate-700">
+            <button id="seq-m-auto" class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-sky-500/30 text-sky-200">Auto Lento</button>
+            <button id="seq-m-man" class="px-1.5 py-0.5 rounded text-[10px] text-slate-400">Manual</button>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-1.5">
+          <button id="btn-seq-on" class="px-2 py-1.5 rounded-lg bg-emerald-600/25 hover:bg-emerald-600/40 border border-emerald-500/40 text-emerald-200 text-[11px] font-semibold">▶ Energizar SET</button>
+          <button id="btn-seq-off" class="px-2 py-1.5 rounded-lg bg-amber-600/25 hover:bg-amber-600/40 border border-amber-500/40 text-amber-200 text-[11px] font-semibold">🔒 5 Reglas (PAT)</button>
+        </div>
+      </div>
+      <div id="sw-list" class="space-y-1.5 text-xs"></div>
+
+      <!-- SECCIÓN TGBT · SECCIONADORES PORTAFUSIBLES NH -->
+      <div class="mt-1 border-t border-slate-700/80 pt-2 space-y-1.5">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-[10px] font-bold uppercase text-teal-300 truncate">TGBT · Seccionadores Portafusibles NH</span>
+          <button id="btn-cam-nh" class="px-2 py-0.5 rounded bg-teal-500/20 hover:bg-teal-500/35 border border-teal-400/40 text-teal-200 text-[10px] font-semibold shrink-0">🔍 Ver NH</button>
+        </div>
+        <div id="nh-list" class="space-y-1.5"></div>
+      </div>
+    </div>
+    <div class="win-rz">◢</div>
+  </section>
+
+  <section id="win-fal" class="win hud rounded-xl" data-mw="260" data-mh="180">
+    <div class="win-hd">
+      <div class="flex items-center gap-1.5 truncate"><span class="text-slate-400 text-xs">⋮⋮</span><h2 class="text-xs font-bold uppercase text-rose-400 truncate">Simulador de Fallas</h2></div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="btn-reset" class="px-2 py-0.5 rounded bg-slate-700 hover:bg-slate-600 text-[10px] font-semibold text-white">🔄 Reset</button>
+        <button class="w-min w-6 h-6 rounded bg-slate-800 border border-slate-600 text-xs font-bold">—</button>
+      </div>
+    </div>
+    <div class="win-bd p-2.5 flex flex-col gap-2 scroll">
+      <div id="fault-list" class="grid gap-1.5"></div>
+      <div class="mt-1 border-t border-slate-700/70 pt-2 flex-1 flex flex-col min-h-[70px]">
+        <span class="text-[10px] font-bold uppercase text-slate-400 mb-1">Registro de Eventos (SOE)</span>
+        <div id="soe-log" class="flex-1 overflow-y-auto scroll mono text-[10px] space-y-1 text-slate-300 pr-1"></div>
+      </div>
+    </div>
+    <div class="win-rz">◢</div>
+  </section>
+
+  <!-- VENTANA FLOTANTE: DIAGRAMA UNIFILAR INTERACTIVO (NORMAL + MINIATURA) -->
+  <section id="win-uni" class="hud rounded-xl hidden" data-mw="320" data-mh="145">
+    <div id="uni-hd" class="win-hd">
+      <div class="flex items-center gap-2 min-w-0">
+        <span class="text-slate-400 text-xs">⋮⋮</span>
+        <span class="text-xs font-bold uppercase text-cyan-300 truncate">Diagrama Unifilar</span>
+        <span id="uni-live" class="mono text-[10px] px-1.5 py-0.5 rounded bg-slate-900/90 border border-slate-700 text-emerald-300 shrink-0">13.20 kV · 909 A</span>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <label class="flex items-center gap-1 text-[10px] text-slate-300 cursor-pointer" title="Enfocar cámara 3D automáticamente al maniobrar desde el unifilar">
+          <input id="uni-follow" type="checkbox" checked class="accent-cyan-400 w-3 h-3" />
+          <span>🎥 <span class="uni-hide-mini">Enfocar</span></span>
+        </label>
+        <button id="uni-mini-btn" class="px-2 py-0.5 rounded bg-sky-500/25 hover:bg-sky-500/40 border border-sky-400/50 text-sky-200 text-[10px] font-bold" title="Alternar modo miniatura para ver las animaciones 3D con claridad">🗗 Miniatura</button>
+        <button id="uni-close" class="w-6 h-6 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold" title="Cerrar Unifilar">✕</button>
+      </div>
+    </div>
+
+    <div class="win-bd">
+      <svg id="uni-svg" viewBox="0 0 1120 350" preserveAspectRatio="xMidYMid meet" class="w-full h-full mono select-none">
+        <!-- Fondo sutil -->
+        <rect x="2" y="2" width="1116" height="346" rx="10" fill="#070d1b" fill-opacity=".68" stroke="#1e293b" stroke-width="1.5"/>
+
+        <!-- MALLA PAT INFERIOR -->
+        <line id="u-pat-bus" x1="65" y1="312" x2="1085" y2="312" stroke="#22c55e" stroke-width="3.5" stroke-linecap="round"/>
+        <text x="575" y="334" text-anchor="middle" fill="#4ade80" font-size="11" font-weight="bold">⏚ MALLA EQUIPOTENCIAL PAT (Cu 50 mm² · 8 Jabalinas · BCPT)</text>
+
+        <!-- ===== TRAMO 1: ACOMETIDA 13,2 kV ===== -->
+        <line id="u-line-s1" x1="22" y1="120" x2="150" y2="120" stroke="#f59e0b" stroke-width="4"/>
+        <line id="u-flow-s1" x1="22" y1="120" x2="150" y2="120" stroke="#fef08a" stroke-width="2.5" opacity="0"/>
+        <circle cx="24" cy="120" r="6" fill="#fbbf24"/>
+        <text x="20" y="96" fill="#fbbf24" font-size="11" font-weight="bold">13,2 kV 3φ</text>
+        <text x="20" y="142" fill="#94a3b8" font-size="9">Acometida</text>
+
+        <!-- Descargadores ZnO -->
+        <g id="u-grp-zno" class="u-click" data-u-insp="zno">
+          <line id="u-line-zno" x1="100" y1="120" x2="100" y2="312" stroke="#22c55e" stroke-width="2.2"/>
+          <line id="u-flow-zno" x1="100" y1="120" x2="100" y2="312" stroke="#7dd3fc" stroke-width="3" opacity="0"/>
+          <rect x="86" y="185" width="28" height="44" rx="4" fill="#0f172a" stroke="#f43f5e" stroke-width="2.2"/>
+          <polyline points="92,196 108,207 92,218" fill="none" stroke="#fda4af" stroke-width="2"/>
+          <text x="100" y="247" text-anchor="middle" fill="#fda4af" font-size="10" font-weight="bold">ZnO</text>
+          <text x="100" y="260" text-anchor="middle" fill="#64748b" font-size="8.5">15 kV</text>
+        </g>
+
+        <!-- ===== 89-L (SECCIONADOR LÍNEA MT) ===== -->
+        <g id="u-grp-89L" class="u-click" data-u-sw="sw89L">
+          <rect x="140" y="72" width="80" height="82" rx="8" fill="transparent"/>
+          <circle cx="150" cy="120" r="4.5" fill="#e2e8f0"/>
+          <circle cx="210" cy="120" r="4.5" fill="#e2e8f0"/>
+          <line id="u-blade-89L" class="u-blade" x1="150" y1="120" x2="210" y2="120" stroke="#ef4444" stroke-width="4.5" stroke-linecap="round"/>
+          <text x="180" y="64" text-anchor="middle" fill="#67e8f9" font-size="11.5" font-weight="bold">89-L</text>
+          <rect id="u-bg-89L" x="152" y="135" width="56" height="17" rx="4" fill="#7f1d1d" stroke="#ef4444" stroke-width="1"/>
+          <text id="u-st-89L" x="180" y="147" text-anchor="middle" fill="#fecaca" font-size="9.5" font-weight="bold">CERR (I)</text>
+        </g>
+
+        <!-- ===== TRAMO 2: 89-L -> 52-MT ===== -->
+        <line id="u-line-s2" x1="210" y1="120" x2="360" y2="120" stroke="#f59e0b" stroke-width="4"/>
+        <line id="u-flow-s2" x1="210" y1="120" x2="360" y2="120" stroke="#fef08a" stroke-width="2.5" opacity="0"/>
+
+        <!-- ===== 89-T1 (CUCHILLA PAT ENTRADA) ===== -->
+        <g id="u-grp-89T1" class="u-click" data-u-sw="sw89T1">
+          <rect x="194" y="162" width="68" height="118" rx="8" fill="transparent"/>
+          <line id="u-line-t1u" x1="232" y1="120" x2="232" y2="176" stroke="#475569" stroke-width="2.5" stroke-dasharray="4 3"/>
+          <line id="u-line-t1d" x1="232" y1="232" x2="232" y2="312" stroke="#22c55e" stroke-width="2.5"/>
+          <line id="u-flow-t1" x1="232" y1="120" x2="232" y2="312" stroke="#4ade80" stroke-width="3" opacity="0"/>
+          <circle cx="232" cy="176" r="4" fill="#e2e8f0"/>
+          <circle cx="232" cy="232" r="4" fill="#4ade80"/>
+          <line id="u-blade-89T1" class="u-blade" x1="232" y1="232" x2="232" y2="176" stroke="#64748b" stroke-width="4" stroke-linecap="round"/>
+          <text x="218" y="206" text-anchor="end" fill="#4ade80" font-size="10.5" font-weight="bold">89-T1</text>
+          <text id="u-st-89T1" x="218" y="220" text-anchor="end" fill="#94a3b8" font-size="9">ABIERTO</text>
+        </g>
+
+        <!-- TI / TV + Relé 50/51/50N -->
+        <g id="u-grp-relay" class="u-click" data-u-insp="relay">
+          <circle cx="298" cy="120" r="13" fill="#0f172a" stroke="#a78bfa" stroke-width="2.2"/>
+          <text x="298" y="124" text-anchor="middle" fill="#ddd6fe" font-size="9.5" font-weight="bold">TI</text>
+          <line x1="298" y1="133" x2="298" y2="170" stroke="#a78bfa" stroke-width="1.8" stroke-dasharray="3 2"/>
+          <rect id="u-relay-box" x="262" y="170" width="72" height="40" rx="5" fill="#0f172a" stroke="#a78bfa" stroke-width="1.8"/>
+          <text x="298" y="186" text-anchor="middle" fill="#c4b5fd" font-size="9" font-weight="bold">50/51/50N</text>
+          <text id="u-relay-st" x="298" y="201" text-anchor="middle" fill="#4ade80" font-size="9" font-weight="bold">RELÉ OK</text>
+        </g>
+
+        <!-- ===== 52-MT (INTERRUPTOR EN VACÍO) ===== -->
+        <g id="u-grp-52MT" class="u-click" data-u-sw="sw52MT">
+          <rect id="u-box-52MT" x="358" y="92" width="66" height="56" rx="7" fill="#0f172a" stroke="#38bdf8" stroke-width="2.5"/>
+          <circle cx="368" cy="120" r="4" fill="#e2e8f0"/>
+          <path d="M408,115 L418,125 M418,115 L408,125" stroke="#38bdf8" stroke-width="2.2"/>
+          <line id="u-blade-52MT" class="u-blade" x1="368" y1="120" x2="413" y2="120" stroke="#ef4444" stroke-width="4.5" stroke-linecap="round"/>
+          <text x="391" y="64" text-anchor="middle" fill="#38bdf8" font-size="12" font-weight="bold">52-MT</text>
+          <text x="391" y="80" text-anchor="middle" fill="#94a3b8" font-size="8.5">Vacío 25 kA</text>
+          <rect id="u-bg-52MT" x="363" y="155" width="56" height="17" rx="4" fill="#7f1d1d" stroke="#ef4444" stroke-width="1"/>
+          <text id="u-st-52MT" x="391" y="167" text-anchor="middle" fill="#fecaca" font-size="9.5" font-weight="bold">CERR (I)</text>
+        </g>
+
+        <!-- ===== TRAMO 3: BARRAS MT 13,2 kV ===== -->
+        <line id="u-line-s3a" x1="424" y1="120" x2="520" y2="120" stroke="#f59e0b" stroke-width="4"/>
+        <line id="u-flow-s3a" x1="424" y1="120" x2="520" y2="120" stroke="#fef08a" stroke-width="2.5" opacity="0"/>
+        <line id="u-bus-mt" x1="472" y1="78" x2="472" y2="162" stroke="#f59e0b" stroke-width="7" stroke-linecap="round"/>
+        <text x="472" y="62" text-anchor="middle" fill="#fbbf24" font-size="10.5" font-weight="bold">BARRAS MT</text>
+        <text id="u-val-vmt" x="472" y="180" text-anchor="middle" fill="#fbbf24" font-size="10" font-weight="bold">13.20 kV</text>
+        <text id="u-val-imt" x="472" y="194" text-anchor="middle" fill="#7dd3fc" font-size="9.5">27.6 A</text>
+
+        <!-- ===== 89-TR + FUSIBLES DIN 50 A ===== -->
+        <g id="u-grp-89TR" class="u-click" data-u-sw="sw89TR">
+          <rect x="512" y="74" width="118" height="82" rx="8" fill="transparent"/>
+          <circle cx="520" cy="120" r="4" fill="#e2e8f0"/>
+          <circle cx="566" cy="120" r="4" fill="#e2e8f0"/>
+          <line id="u-blade-89TR" class="u-blade" x1="520" y1="120" x2="566" y2="120" stroke="#ef4444" stroke-width="4.5" stroke-linecap="round"/>
+          <!-- Símbolo Fusible DIN -->
+          <line id="u-din-wire" x1="566" y1="120" x2="624" y2="120" stroke="#f59e0b" stroke-width="3"/>
+          <rect id="u-din-box" x="576" y="109" width="38" height="22" rx="3" fill="#0f172a" stroke="#fb923c" stroke-width="2.2"/>
+          <text x="572" y="64" text-anchor="middle" fill="#fdba74" font-size="11.5" font-weight="bold">89-TR + DIN</text>
+          <text id="u-din-st" x="595" y="102" text-anchor="middle" fill="#fdba74" font-size="8.5">50 A OK</text>
+          <rect id="u-bg-89TR" x="542" y="138" width="60" height="17" rx="4" fill="#7f1d1d" stroke="#ef4444" stroke-width="1"/>
+          <text id="u-st-89TR" x="572" y="150" text-anchor="middle" fill="#fecaca" font-size="9.5" font-weight="bold">CERR (I)</text>
+        </g>
+
+        <!-- ===== TRAMO 4: PRIMARIO TRAFO ===== -->
+        <line id="u-line-s4" x1="624" y1="120" x2="690" y2="120" stroke="#f59e0b" stroke-width="4"/>
+        <line id="u-flow-s4" x1="624" y1="120" x2="690" y2="120" stroke="#fef08a" stroke-width="2.5" opacity="0"/>
+
+        <!-- ===== 89-T2 (CUCHILLA PAT TRAFO) ===== -->
+        <g id="u-grp-89T2" class="u-click" data-u-sw="sw89T2">
+          <rect x="608" y="162" width="70" height="118" rx="8" fill="transparent"/>
+          <line id="u-line-t2u" x1="648" y1="120" x2="648" y2="176" stroke="#475569" stroke-width="2.5" stroke-dasharray="4 3"/>
+          <line id="u-line-t2d" x1="648" y1="232" x2="648" y2="312" stroke="#22c55e" stroke-width="2.5"/>
+          <line id="u-flow-t2" x1="648" y1="120" x2="648" y2="312" stroke="#4ade80" stroke-width="3" opacity="0"/>
+          <circle cx="648" cy="176" r="4" fill="#e2e8f0"/>
+          <circle cx="648" cy="232" r="4" fill="#4ade80"/>
+          <line id="u-blade-89T2" class="u-blade" x1="648" y1="232" x2="648" y2="176" stroke="#64748b" stroke-width="4" stroke-linecap="round"/>
+          <text x="636" y="206" text-anchor="end" fill="#4ade80" font-size="10.5" font-weight="bold">89-T2</text>
+          <text id="u-st-89T2" x="636" y="220" text-anchor="end" fill="#94a3b8" font-size="9">ABIERTO</text>
+        </g>
+
+        <!-- ===== TRANSFORMADOR 630 kVA (Dyn11) + BUCHHOLZ ===== -->
+        <g id="u-grp-trafo" class="u-click" data-u-insp="trafo">
+          <circle id="u-tr-p" cx="714" cy="120" r="24" fill="#0f172a" stroke="#60a5fa" stroke-width="3"/>
+          <circle id="u-tr-s" cx="748" cy="120" r="24" fill="#0f172a" fill-opacity=".65" stroke="#2dd4bf" stroke-width="3"/>
+          <text x="707" y="124" text-anchor="middle" fill="#93c5fd" font-size="12" font-weight="bold">Δ</text>
+          <text x="754" y="124" text-anchor="middle" fill="#5eead4" font-size="11" font-weight="bold">Yn</text>
+          <text x="731" y="84" text-anchor="middle" fill="#bfdbfe" font-size="10.5" font-weight="bold">630 kVA</text>
+          <rect id="u-buch-box" x="698" y="42" width="66" height="22" rx="4" fill="#0f172a" stroke="#38bdf8" stroke-width="1.5"/>
+          <text id="u-buch-st" x="731" y="56" text-anchor="middle" fill="#7dd3fc" font-size="9" font-weight="bold">63: OK</text>
+          <!-- Neutro X0 a tierra -->
+          <line x1="748" y1="144" x2="748" y2="312" stroke="#22c55e" stroke-width="2.2"/>
+          <text x="754" y="164" fill="#4ade80" font-size="9">X0 (N)</text>
+        </g>
+
+        <!-- ===== TRAMO 5: SECUNDARIO BT -> 89-BT ===== -->
+        <line id="u-line-s5" x1="772" y1="120" x2="804" y2="120" stroke="#2dd4bf" stroke-width="4"/>
+        <line id="u-flow-s5" x1="772" y1="120" x2="804" y2="120" stroke="#a7f3d0" stroke-width="2.5" opacity="0"/>
+
+        <!-- ===== 89-BT (SECCIONADOR GENERAL NH 1000 A) ===== -->
+        <g id="u-grp-nh0" class="u-click" data-u-nh="0">
+          <rect x="796" y="78" width="80" height="78" rx="8" fill="transparent"/>
+          <circle cx="804" cy="120" r="4" fill="#e2e8f0"/>
+          <circle cx="868" cy="120" r="4" fill="#e2e8f0"/>
+          <g id="u-blade-nh0" class="u-blade">
+            <line id="u-bline-nh0" x1="804" y1="120" x2="868" y2="120" stroke="#ef4444" stroke-width="4" stroke-linecap="round"/>
+            <rect x="822" y="112" width="28" height="16" rx="2" fill="#0f172a" stroke="#f59e0b" stroke-width="2"/>
+          </g>
+          <text x="836" y="64" text-anchor="middle" fill="#fde68a" font-size="11.5" font-weight="bold">89-BT</text>
+          <text x="836" y="77" text-anchor="middle" fill="#94a3b8" font-size="8.5">NH 1000A</text>
+          <rect id="u-bg-nh0" x="807" y="138" width="58" height="16" rx="4" fill="#7f1d1d" stroke="#ef4444" stroke-width="1"/>
+          <text id="u-st-nh0" x="836" y="150" text-anchor="middle" fill="#fecaca" font-size="9" font-weight="bold">CERR (I)</text>
+        </g>
+        <!-- Chips R/S/T de 89-BT -->
+        <g id="u-fuses-nh0">
+          <g class="u-click" data-u-fuse="0-0"><rect id="u-fb-0-0" x="802" y="160" width="20" height="17" rx="3" fill="#064e3b" stroke="#34d399"/><text id="u-ft-0-0" x="812" y="172" text-anchor="middle" fill="#d1fae5" font-size="9" font-weight="bold">R</text></g>
+          <g class="u-click" data-u-fuse="0-1"><rect id="u-fb-0-1" x="826" y="160" width="20" height="17" rx="3" fill="#064e3b" stroke="#34d399"/><text id="u-ft-0-1" x="836" y="172" text-anchor="middle" fill="#d1fae5" font-size="9" font-weight="bold">S</text></g>
+          <g class="u-click" data-u-fuse="0-2"><rect id="u-fb-0-2" x="850" y="160" width="20" height="17" rx="3" fill="#064e3b" stroke="#34d399"/><text id="u-ft-0-2" x="860" y="172" text-anchor="middle" fill="#d1fae5" font-size="9" font-weight="bold">T</text></g>
+        </g>
+
+        <!-- ===== BARRAS TGBT 400 V ===== -->
+        <line id="u-line-s6" x1="868" y1="120" x2="906" y2="120" stroke="#2dd4bf" stroke-width="4"/>
+        <line id="u-bus-bt" x1="906" y1="42" x2="906" y2="262" stroke="#2dd4bf" stroke-width="7" stroke-linecap="round"/>
+        <line x1="906" y1="262" x2="906" y2="312" stroke="#22c55e" stroke-width="2" stroke-dasharray="4 3"/>
+        <text x="906" y="28" text-anchor="middle" fill="#5eead4" font-size="11" font-weight="bold">TGBT 400 V</text>
+        <text id="u-val-ibt" x="894" y="285" text-anchor="end" fill="#5eead4" font-size="10" font-weight="bold">909 A</text>
+
+        <!-- ===== SALIDA Q1-NH (400 A · y=66) ===== -->
+        <line id="u-line-q1a" x1="906" y1="66" x2="938" y2="66" stroke="#2dd4bf" stroke-width="3.5"/>
+        <g class="u-click" data-u-nh="1">
+          <rect x="932" y="34" width="76" height="44" rx="6" fill="transparent"/>
+          <circle cx="938" cy="66" r="3.8" fill="#e2e8f0"/><circle cx="996" cy="66" r="3.8" fill="#e2e8f0"/>
+          <g id="u-blade-nh1" class="u-blade">
+            <line id="u-bline-nh1" x1="938" y1="66" x2="996" y2="66" stroke="#ef4444" stroke-width="3.8" stroke-linecap="round"/>
+            <rect x="954" y="59" width="26" height="14" rx="2" fill="#0f172a" stroke="#f59e0b" stroke-width="1.8"/>
+          </g>
+          <text x="967" y="47" text-anchor="middle" fill="#fde68a" font-size="10" font-weight="bold">Q1-NH · 400A</text>
+        </g>
+        <line id="u-line-q1b" x1="996" y1="66" x2="1095" y2="66" stroke="#2dd4bf" stroke-width="3.5"/>
+        <line id="u-flow-q1" x1="996" y1="66" x2="1095" y2="66" stroke="#a7f3d0" stroke-width="2.2" opacity="0"/>
+        <polygon id="u-arr-q1" points="1095,61 1106,66 1095,71" fill="#2dd4bf"/>
+        <text id="u-amp-q1" x="1048" y="57" text-anchor="middle" fill="#a7f3d0" font-size="10" font-weight="bold">390 A</text>
+        <text id="u-st-nh1" x="1048" y="82" text-anchor="middle" fill="#94a3b8" font-size="8.5">Fza. Motriz</text>
+        <g>
+          <g class="u-click" data-u-fuse="1-0"><rect id="u-fb-1-0" x="934" y="80" width="20" height="16" rx="3" fill="#064e3b" stroke="#34d399"/><text id="u-ft-1-0" x="944" y="91" text-anchor="middle" fill="#d1fae5" font-size="8.5" font-weight="bold">R</text></g>
+          <g class="u-click" data-u-fuse="1-1"><rect id="u-fb-1-1" x="957" y="80" width="20" height="16" rx="3" fill="#064e3b" stroke="#34d399"/><text id="u-ft-1-1" x="967" y="91" text-anchor="middle" fill="#d1fae5" font-size="8.5" font-weight="bold">S</text></g>
+          <g class="u-click" data-u-fuse="1-2"><rect id="u-fb-1-2" x="980" y="80" width="20" height="16" rx="3" fill="#064e3b" stroke="#34d399"/><text id="u-ft-1-2" x="990" y="91" text-anchor="middle" fill="#d1fae5" font-size="8.5" font-weight="bold">T</text></g>
+        </g>
+
+        <!-- ===== SALIDA Q2-NH (250 A · y=152) ===== -->
+        <line id="u-line-q2a" x1="906" y1="152" x2="938" y2="152" stroke="#2dd4bf" stroke-width="3.5"/>
+        <g class="u-click" data-u-nh="2">
+          <rect x="932" y="120" width="76" height="44" rx="6" fill="transparent"/>
+          <circle cx="938" cy="152" r="3.8" fill="#e2e8f0"/><circle cx="996" cy="152" r="3.8" fill="#e2e8f0"/>
+          <g id="u-blade-nh2" class="u-blade">
+            <line id="u-bline-nh2" x1="938" y1="152" x2="996" y2="152" stroke="#ef4444" stroke-width="3.8" stroke-linecap="round"/>
+            <rect x="954" y="145" width="26" height="14" rx="2" fill="#0f172a" stroke="#f59e0b" stroke-width="1.8"/>
+          </g>
+          <text x="967" y="133" text-anchor="middle" fill="#fde68a" font-size="10" font-weight="bold">Q2-NH · 250A</text>
+        </g>
+        <line id="u-line-q2b" x1="996" y1="152" x2="1095" y2="152" stroke="#2dd4bf" stroke-width="3.5"/>
+        <line id="u-flow-q2" x1="996" y1="152" x2="1095" y2="152" stroke="#a7f3d0" stroke-width="2.2" opacity="0"/>
+        <polygon id="u-arr-q2" points="1095,147 1106,152 1095,157" fill="#2dd4bf"/>
+        <text id="u-amp-q2" x="1048" y="143" text-anchor="middle" fill="#a7f3d0" font-size="10" font-weight="bold">300 A</text>
+        <text id="u-st-nh2" x="1048" y="168" text-anchor="middle" fill="#94a3b8" font-size="8.5">Procesos</text>
+        <g>
+          <g class="u-click" data-u-fuse="2-0"><rect id="u-fb-2-0" x="934" y="166" width="20" height="16" rx="3" fill="#064e3b" stroke="#34d399"/><text id="u-ft-2-0" x="944" y="177" text-anchor="middle" fill="#d1fae5" font-size="8.5" font-weight="bold">R</text></g>
+          <g class="u-click" data-u-fuse="2-1"><rect id="u-fb-2-1" x="957" y="166" width="20" height="16" rx="3" fill="#064e3b" stroke="#34d399"/><text id="u-ft-2-1" x="967" y="177" text-anchor="middle" fill="#d1fae5" font-size="8.5" font-weight="bold">S</text></g>
+          <g class="u-click" data-u-fuse="2-2"><rect id="u-fb-2-2" x="980" y="166" width="20" height="16" rx="3" fill="#064e3b" stroke="#34d399"/><text id="u-ft-2-2" x="990" y="177" text-anchor="middle" fill="#d1fae5" font-size="8.5" font-weight="bold">T</text></g>
+        </g>
+
+        <!-- ===== SALIDA Q3-NH (160 A · y=238) ===== -->
+        <line id="u-line-q3a" x1="906" y1="238" x2="938" y2="238" stroke="#2dd4bf" stroke-width="3.5"/>
+        <g class="u-click" data-u-nh="3">
+          <rect x="932" y="206" width="76" height="44" rx="6" fill="transparent"/>
+          <circle cx="938" cy="238" r="3.8" fill="#e2e8f0"/><circle cx="996" cy="238" r="3.8" fill="#e2e8f0"/>
+          <g id="u-blade-nh3" class="u-blade">
+            <line id="u-bline-nh3" x1="938" y1="238" x2="996" y2="238" stroke="#ef4444" stroke-width="3.8" stroke-linecap="round"/>
+            <rect x="954" y="231" width="26" height="14" rx="2" fill="#0f172a" stroke="#f59e0b" stroke-width="1.8"/>
+          </g>
+          <text x="967" y="219" text-anchor="middle" fill="#fde68a" font-size="10" font-weight="bold">Q3-NH · 160A</text>
+        </g>
+        <line id="u-line-q3b" x1="996" y1="238" x2="1095" y2="238" stroke="#2dd4bf" stroke-width="3.5"/>
+        <line id="u-flow-q3" x1="996" y1="238" x2="1095" y2="238" stroke="#a7f3d0" stroke-width="2.2" opacity="0"/>
+        <polygon id="u-arr-q3" points="1095,233 1106,238 1095,243" fill="#2dd4bf"/>
+        <text id="u-amp-q3" x="1048" y="229" text-anchor="middle" fill="#a7f3d0" font-size="10" font-weight="bold">219 A</text>
+        <text id="u-st-nh3" x="1048" y="254" text-anchor="middle" fill="#94a3b8" font-size="8.5">Servicios</text>
+        <g>
+          <g class="u-click" data-u-fuse="3-0"><rect id="u-fb-3-0" x="934" y="252" width="20" height="16" rx="3" fill="#064e3b" stroke="#34d399"/><text id="u-ft-3-0" x="944" y="263" text-anchor="middle" fill="#d1fae5" font-size="8.5" font-weight="bold">R</text></g>
+          <g class="u-click" data-u-fuse="3-1"><rect id="u-fb-3-1" x="957" y="252" width="20" height="16" rx="3" fill="#064e3b" stroke="#34d399"/><text id="u-ft-3-1" x="967" y="263" text-anchor="middle" fill="#d1fae5" font-size="8.5" font-weight="bold">S</text></g>
+          <g class="u-click" data-u-fuse="3-2"><rect id="u-fb-3-2" x="980" y="252" width="20" height="16" rx="3" fill="#064e3b" stroke="#34d399"/><text id="u-ft-3-2" x="990" y="263" text-anchor="middle" fill="#d1fae5" font-size="8.5" font-weight="bold">T</text></g>
+        </g>
+      </svg>
+    </div>
+
+    <div class="uni-footer flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 bg-slate-900/80 border-t border-slate-700/70 text-[10px] text-slate-300 shrink-0">
+      <div class="flex flex-wrap items-center gap-2.5">
+        <span class="flex items-center gap-1"><span class="w-2.5 h-1.5 rounded bg-amber-400 inline-block"></span>MT 13,2 kV</span>
+        <span class="flex items-center gap-1"><span class="w-2.5 h-1.5 rounded bg-teal-400 inline-block"></span>BT 400 V</span>
+        <span class="flex items-center gap-1"><span class="w-2.5 h-1.5 rounded bg-emerald-400 inline-block"></span>PAT</span>
+        <span class="flex items-center gap-1"><span class="w-2.5 h-1.5 rounded bg-slate-500 inline-block"></span>Sin tensión</span>
+        <span class="text-slate-400 hidden md:inline">· Clic en interruptores para maniobrar y en [R/S/T] para extraer/reponer NH</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="uni-reset-btn" class="px-2 py-0.5 rounded bg-slate-700 hover:bg-slate-600 text-white font-semibold">🔄 Reset</button>
+      </div>
+    </div>
+    <div id="uni-rz" class="win-rz">◢</div>
+  </section>
+
+  <!-- CÁMARAS -->
+  <footer id="cam-bar" class="fixed bottom-2 left-1/2 -translate-x-1/2 z-20 hud rounded-xl px-2 py-1.5 flex items-center gap-1.5 max-w-[96vw] overflow-x-auto scroll">
+    <span class="text-[10px] uppercase text-slate-400 px-1 hidden sm:inline">Cámara:</span>
+  </footer>
+
+  <!-- TOASTS -->
+  <div id="toasts" class="fixed top-20 left-1/2 -translate-x-1/2 z-40 flex flex-col gap-2 items-center pointer-events-none w-[90vw] max-w-lg"></div>
+
+  <!-- ASISTENTE DE SECUENCIA PASO A PASO -->
+  <div id="seq-hud" class="hud rounded-2xl overflow-hidden hidden border border-sky-400/50">
+    <div id="seq-hd" class="flex items-center justify-between gap-2 px-3.5 py-2 bg-slate-900/85 border-b border-slate-700 cursor-grab">
+      <div class="flex items-center gap-2 min-w-0">
+        <span class="text-slate-400 text-xs">⋮⋮</span>
+        <span id="seq-badge" class="px-2 py-0.5 rounded text-[10px] font-bold uppercase shrink-0"></span>
+        <span id="seq-cnt" class="mono text-xs font-bold text-slate-100 truncate"></span>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <label class="flex items-center gap-1 text-[10px] text-slate-300 cursor-pointer"><input id="seq-cam" type="checkbox" checked class="accent-sky-400 w-3 h-3" /><span class="hidden sm:inline">Cámara</span></label>
+        <button id="seq-close" class="w-6 h-6 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold">✕</button>
+      </div>
+    </div>
+    <div class="w-full h-1 bg-slate-800"><div id="seq-prog" class="h-full bg-sky-400 transition-[width] duration-75" style="width:0%"></div></div>
+    <div class="p-3 space-y-2.5">
+      <div id="seq-steps" class="flex items-center gap-1"></div>
+      <div class="bg-slate-950/70 border border-slate-700/70 rounded-xl p-2.5">
+        <div class="flex items-center justify-between gap-2 mb-1">
+          <h3 id="seq-title" class="text-xs sm:text-sm font-bold text-white"></h3>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <span id="seq-phase" class="mono text-[10px] px-1.5 py-0.5 rounded"></span>
+            <span id="seq-tag" class="mono text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-sky-300 border border-slate-600"></span>
+          </div>
+        </div>
+        <p id="seq-desc" class="text-[11px] sm:text-xs text-slate-300 leading-relaxed"></p>
+        <div id="seq-next-txt" class="mt-1.5 pt-1.5 border-t border-slate-800 text-[10px] text-slate-400 flex justify-between gap-2"></div>
+      </div>
+      <div class="flex flex-wrap items-center justify-between gap-1.5">
+        <button id="seq-prev" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-40 border border-slate-600 text-xs font-semibold">◀ Anterior</button>
+        <div class="flex items-center gap-1.5">
+          <button id="seq-rep" class="px-2 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-semibold">↺ Ver paso</button>
+          <button id="seq-auto" class="px-2.5 py-1.5 rounded-lg bg-sky-500/20 hover:bg-sky-500/35 border border-sky-400/50 text-sky-200 text-xs font-semibold">⏸ Pausar Auto</button>
+          <select id="seq-spd" class="bg-slate-900 border border-slate-600 rounded-lg px-2 py-1.5 text-[11px] mono"><option value="3">3.0s</option><option value="4.5" selected>4.5s</option><option value="6.5">6.5s</option></select>
+        </div>
+        <button id="seq-next" class="px-3 py-1.5 rounded-lg bg-emerald-600/35 hover:bg-emerald-600/55 disabled:opacity-40 border border-emerald-400/60 text-emerald-100 text-xs font-bold">Siguiente ▶</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL MEMORIA TÉCNICA -->
+  <div id="docs-modal" class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm hidden items-center justify-center p-3 sm:p-6">
+    <div class="hud rounded-2xl w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden border border-slate-600/60">
+      <div class="flex items-center justify-between px-5 py-3 border-b border-slate-700 bg-slate-900/80">
+        <div><h2 class="text-sm sm:text-base font-bold text-white">Memoria de Ingeniería — Fases 1 y 2</h2><p class="text-xs text-slate-400">SET 13,2 / 0,4 kV · 630 kVA (IEC / AEA / IRAM — Argentina) · TGBT con Fusibles NH</p></div>
+        <button id="btn-docs-x" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold">✕ Cerrar</button>
+      </div>
+      <div class="flex border-b border-slate-700 bg-slate-900/50 px-5 pt-2 gap-2 text-xs font-semibold">
+        <button data-tab="f1" class="doc-tab px-3 py-2 rounded-t-lg bg-sky-500/20 text-sky-300 border-b-2 border-sky-400">Fase 1: Normativa</button>
+        <button data-tab="f2" class="doc-tab px-3 py-2 rounded-t-lg text-slate-400 hover:text-slate-200">Fase 2: Diseño y Unifilar</button>
+        <button data-tab="f3" class="doc-tab px-3 py-2 rounded-t-lg text-slate-400 hover:text-slate-200">Fase 3: Guía</button>
+      </div>
+      <div class="p-5 overflow-y-auto scroll space-y-4 text-xs sm:text-sm text-slate-200 leading-relaxed">
+        <div id="tab-f1" class="doc-pane space-y-3">
+          <div class="bg-slate-900/70 border border-slate-700 rounded-xl p-4">
+            <h3 class="font-bold text-amber-300 mb-2">1. Marco Normativo Argentino</h3>
+            <ul class="list-disc pl-5 space-y-1 text-slate-300">
+              <li><b>AEA 95403:</b> Instalaciones de 1 a 36 kV (distancias, enclavamientos, PAT y protección contra incendios).</li>
+              <li><b>IEC 62271-100/102/103:</b> Interruptor en vacío 52-MT, seccionador sin carga 89-L, cuchillas PAT 89-T y SBC 89-TR.</li>
+              <li><b>IEC 60282-1 / DIN 43625 / IEC 60787:</b> Fusibles limitadores MT 50 A con percutor mecánico que dispara 89-TR tripolar.</li>
+              <li><b>IEC 60269-2 (Fusibles NH gG) e IEC 60947-3 (Seccionadores Portafusibles):</b> Protección integral del TGBT sin cajas moldeadas: seccionador general 89-BT (1000 A · NH-3/NH-4) y 3 salidas APR (Q1-NH 400 A, Q2-NH 250 A, Q3-NH 160 A) con poder de corte 120 kA, percutor rojo de fusión y corte visible por tapa basculante.</li>
+              <li><b>IRAM 2250 / 2281 / 2183:</b> Trafo 630 kVA Dyn11 ONAN; malla PAT Cu 50 mm² + jabalinas IRAM 2309; colores R(Marrón) S(Negro) T(Rojo) N(Celeste) PE(Verde-Amarillo).</li>
+            </ul>
+          </div>
+          <div class="bg-slate-900/70 border border-slate-700 rounded-xl p-4">
+            <h3 class="font-bold text-cyan-300 mb-1">2. Coordinación Selectiva y Enclavamientos</h3>
+            <p class="text-slate-300">89-L no corta carga: requiere abrir 52-MT antes. Las cuchillas PAT (89-T1 / 89-T2) están enclavadas mecánicamente con 89-L y 89-TR. En BT, los fusibles NH gG de salida (Q1..Q3) despejan fallas en &lt; 5 ms logrando selectividad total frente a los fusibles NH generales 89-BT (1000 A), y éstos frente a los fusibles DIN 50 A de MT. Para extraer o reponer cualquier fusible NH debe abrirse previamente su seccionador portafusibles.</p>
+          </div>
+        </div>
+        <div id="tab-f2" class="doc-pane hidden space-y-3">
+          <div class="grid md:grid-cols-2 gap-3">
+            <div class="bg-slate-900/70 border border-slate-700 rounded-xl p-4 mono text-xs space-y-1 text-slate-300">
+              <div class="font-bold text-amber-300 font-sans text-sm mb-1">Dimensionamiento (630 kVA)</div>
+              <div>• U1n = 13,2 kV · I1n = 27,56 A · BIL 95 kV</div>
+              <div>• U2n = 400/231 V (Dyn11) · I2n = 909,3 A</div>
+              <div>• Icc 3φ BT ≈ 18,5 kA (u_cc = 4%)</div>
+              <div>• Fusibles DIN MT: 50 A / 17,5 kV / I1 = 50 kA</div>
+              <div>• 52-MT: Vacío 630 A / 25 kA · 89-BT: NH-3/4 1000 A gG</div>
+              <div>• Salidas NH: Q1 400A (390A) · Q2 250A (300A) · Q3 160A (219A)</div>
+            </div>
+            <div class="bg-slate-900/70 border border-slate-700 rounded-xl p-4 text-xs space-y-1 text-slate-300">
+              <div class="font-bold text-emerald-300 text-sm mb-1">Sistema PAT (R &lt; 2 Ω)</div>
+              <div>• Malla Cu desnudo 50 mm² a -0,45 m + 8 jabalinas Ac-Cu Ø19 mm × 2,4 m.</div>
+              <div>• BCPT equipotencializa pórtico, ZnO, bastidores, 89-T1/T2, cuba trafo, neutro X0 (TN-S) y barra PE del TGBT.</div>
+            </div>
+          </div>
+          <div class="bg-slate-950 border border-slate-700 rounded-xl p-3 overflow-x-auto">
+            <svg viewBox="0 0 980 175" class="w-full min-w-[680px] h-auto mono">
+              <line x1="25" y1="70" x2="865" y2="70" stroke="#f59e0b" stroke-width="3"/>
+              <circle cx="40" cy="70" r="5" fill="#fbbf24"/><text x="25" y="45" fill="#fbbf24" font-size="11">13,2 kV 3φ</text>
+              <line x1="105" y1="70" x2="105" y2="155" stroke="#22c55e" stroke-width="2"/><rect x="93" y="92" width="24" height="28" fill="#1e293b" stroke="#f43f5e" stroke-width="2" rx="3"/><text x="87" y="138" fill="#fda4af" font-size="10">ZnO</text>
+              <rect x="160" y="55" width="42" height="30" fill="#0f172a" stroke="#22d3ee" stroke-width="2" rx="4"/><text x="168" y="74" fill="#67e8f9" font-size="10">89-L</text>
+              <line x1="215" y1="70" x2="215" y2="155" stroke="#22c55e" stroke-width="2" stroke-dasharray="4 2"/><text x="197" y="138" fill="#4ade80" font-size="10">89-T1</text>
+              <circle cx="275" cy="70" r="12" fill="#0f172a" stroke="#a78bfa" stroke-width="2"/><text x="268" y="74" fill="#c4b5fd" font-size="10">TI</text><text x="255" y="102" fill="#c4b5fd" font-size="10">TV+50/51</text>
+              <rect x="335" y="52" width="52" height="36" fill="#0f172a" stroke="#38bdf8" stroke-width="2.5" rx="4"/><text x="343" y="74" fill="#bae6fd" font-size="11" font-weight="bold">52-MT</text>
+              <line x1="415" y1="45" x2="415" y2="95" stroke="#f59e0b" stroke-width="5"/><text x="394" y="38" fill="#fbbf24" font-size="10">BARRAS</text>
+              <rect x="455" y="55" width="74" height="30" fill="#0f172a" stroke="#fb923c" stroke-width="2" rx="4"/><text x="461" y="74" fill="#fdba74" font-size="10">89-TR+DIN</text>
+              <line x1="544" y1="70" x2="544" y2="155" stroke="#22c55e" stroke-width="2" stroke-dasharray="4 2"/><text x="526" y="138" fill="#4ade80" font-size="10">89-T2</text>
+              <circle cx="610" cy="70" r="19" fill="#0f172a" stroke="#60a5fa" stroke-width="2.5"/><circle cx="637" cy="70" r="19" fill="#0f172a" stroke="#2dd4bf" stroke-width="2.5"/><text x="602" y="74" fill="#93c5fd" font-size="10">Δ</text><text x="633" y="74" fill="#5eead4" font-size="10">Yn</text><text x="580" y="38" fill="#93c5fd" font-size="10">630kVA+Buchholz</text>
+              <line x1="637" y1="89" x2="637" y2="155" stroke="#22c55e" stroke-width="2"/>
+              <rect x="682" y="52" width="68" height="36" fill="#0f172a" stroke="#f59e0b" stroke-width="2.5" rx="4"/><text x="689" y="69" fill="#fde68a" font-size="10" font-weight="bold">89-BT</text><text x="687" y="81" fill="#99f6e4" font-size="8">NH 1000A</text>
+              <line x1="775" y1="32" x2="775" y2="112" stroke="#2dd4bf" stroke-width="5"/><text x="748" y="24" fill="#5eead4" font-size="10">TGBT 400V</text>
+              <!-- 3 Salidas NH -->
+              <line x1="775" y1="42" x2="940" y2="42" stroke="#2dd4bf" stroke-width="2"/><rect x="815" y="32" width="56" height="20" fill="#0f172a" stroke="#f59e0b" stroke-width="2" rx="3"/><text x="822" y="45" fill="#fde68a" font-size="9">Q1-NH</text><text x="878" y="45" fill="#cbd5e1" font-size="9">400A gG</text>
+              <line x1="775" y1="70" x2="940" y2="70" stroke="#2dd4bf" stroke-width="2"/><rect x="815" y="60" width="56" height="20" fill="#0f172a" stroke="#f59e0b" stroke-width="2" rx="3"/><text x="822" y="73" fill="#fde68a" font-size="9">Q2-NH</text><text x="878" y="73" fill="#cbd5e1" font-size="9">250A gG</text>
+              <line x1="775" y1="98" x2="940" y2="98" stroke="#2dd4bf" stroke-width="2"/><rect x="815" y="88" width="56" height="20" fill="#0f172a" stroke="#f59e0b" stroke-width="2" rx="3"/><text x="822" y="101" fill="#fde68a" font-size="9">Q3-NH</text><text x="878" y="101" fill="#cbd5e1" font-size="9">160A gG</text>
+              <line x1="70" y1="155" x2="930" y2="155" stroke="#22c55e" stroke-width="3"/><text x="360" y="170" fill="#4ade80" font-size="11" font-weight="bold">⏚ MALLA EQUIPOTENCIAL PAT (Cu 50 mm² + 8 Jabalinas)</text>
+            </svg>
+          </div>
+        </div>
+        <div id="tab-f3" class="doc-pane hidden bg-slate-900/70 border border-slate-700 rounded-xl p-4 text-slate-300 space-y-1.5">
+          <div><b>Navegación 3D:</b> Botón izq./1 dedo orbita; rueda/pellizco zoom; botón der. o Shift+arrastre desplaza; clic en cualquier equipo (incluidos los 12 fusibles NH) abre el inspector.</div>
+          <div><b>Diagrama Unifilar Interactivo (📐 Unifilar):</b> Hacé clic sobre <code>89-L</code>, <code>89-T1</code>, <code>52-MT</code>, <code>89-TR</code>, <code>89-T2</code>, <code>89-BT</code>, <code>Q1-NH</code>, <code>Q2-NH</code>, <code>Q3-NH</code> y los chips <code>[R/S/T]</code> para maniobrar en tiempo real. Usá <b>🗗 Miniatura</b> para encoger el diagrama a una esquina y observar con total claridad las animaciones 3D.</div>
+          <div><b>Seccionadores Portafusibles NH:</b> Usá la cámara <i>🔎 Fusibles NH</i> para ver de frente los 4 seccionadores (`89-BT`, `Q1-NH`, `Q2-NH`, `Q3-NH`). Abrí la tapa basculante (corte visible) antes de extraer o reponer fusibles NH individuales con la manija extractora aislada.</div>
+          <div><b>Fallas Selectivas NH:</b> En BT no hay cajas moldeadas: el cortocircuito en barras quema los 3 fusibles generales de `89-BT`, mientras que las fallas en `Q1`, `Q2` y `Q3` funden selectivamente solo los fusibles NH de la(s) fase(s) afectada(s).</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  (() => {
+    'use strict';
+    const $ = id => document.getElementById(id);
+    const $$ = s => document.querySelectorAll(s);
+
+    /* ==================== 1. ESTADO Y CONFIGURACIÓN ==================== */
+    const state = {
+      sw89L: true, sw89T1: false, sw52MT: true, sw89TR: true, sw89T2: false,
+      fusesBlown: false, buchholzTripped: false, relay50NTripped: false,
+      interlocks: true, showCurrent: true, xray: false, showLabels: true, sound: true, cat: 'all',
+      nodes: {}, fault: null, patD1: 0, patD2: 0, arc52: 0,
+      nh: [
+        { id: '89-BT', name: '89-BT · Gral. BT',      size: 'NH-3/4', rating: '1000 A gG', nomA: 909, x: 5.55, isMain: true,  closed: true, fuses: [0,1,2].map(() => ({ blown: false, removed: false, smokeEnd: 0, anim: 0, targetAnim: 0 })) },
+        { id: 'Q1-NH', name: 'Q1-NH · Fuerza Motriz', size: 'NH-2',   rating: '400 A gG',  nomA: 390, x: 6.18, isMain: false, closed: true, fuses: [0,1,2].map(() => ({ blown: false, removed: false, smokeEnd: 0, anim: 0, targetAnim: 0 })) },
+        { id: 'Q2-NH', name: 'Q2-NH · Procesos',      size: 'NH-1',   rating: '250 A gG',  nomA: 300, x: 6.74, isMain: false, closed: true, fuses: [0,1,2].map(() => ({ blown: false, removed: false, smokeEnd: 0, anim: 0, targetAnim: 0 })) },
+        { id: 'Q3-NH', name: 'Q3-NH · Servicios',     size: 'NH-00',  rating: '160 A gG',  nomA: 219, x: 7.28, isMain: false, closed: true, fuses: [0,1,2].map(() => ({ blown: false, removed: false, smokeEnd: 0, anim: 0, targetAnim: 0 })) }
+      ]
+    };
+    const PHASE_NAMES = ['R', 'S', 'T'];
+    const NH_Y = [1.56, 1.18, 0.80];
+
+    const CATS = [
+      ['all','🌐 Vista Completa (Normal)',''],
+      ['acometida','🗼 Acometida y Barras 13,2 kV','bg-amber-400'],
+      ['maniobra','🔧 Medios de Maniobra','bg-cyan-400'],
+      ['protecciones','🛡️ Protecciones (MT y NH)','bg-rose-500'],
+      ['medicion','📊 Medición y Relé (TI / TV)','bg-violet-400'],
+      ['transformador','🏭 Transformador 630 kVA','bg-blue-400'],
+      ['bt','🔌 Baja Tensión (TGBT · NH)','bg-teal-400'],
+      ['pat','⏚ Puesta a Tierra (PAT)','bg-emerald-400']
+    ];
+    const SWITCHES = [
+      ['sw89L','89-L · Secc. Línea MT','Sin carga · 17,5 kV','text-slate-100'],
+      ['sw89T1','89-T1 · Cuchilla PAT Ent.','Enclavada con 89-L','text-emerald-300'],
+      ['sw52MT','52-MT · Interruptor Vacío','630 A · Isc 25 kA · 50/51','text-cyan-300'],
+      ['sw89TR','89-TR · SBC + Fusibles DIN','IEC 60282-1 · 50 A · OK','text-amber-300','fuse-sub'],
+      ['sw89T2','89-T2 · Cuchilla PAT Trafo','Enclavada con 89-TR','text-emerald-300']
+    ];
+    const FAULTS = [
+      ['cc_bt','⚡ Cortocircuito 3φ en Barras BT (18,5 kA · Quema 89-BT)','bg-rose-950/55 hover:bg-rose-900/65 border-rose-500/45 text-rose-200'],
+      ['cc_q1_r','⚡ Cortocircuito 1φ Fase R en Salida Q1 (Quema Q1-R)','bg-red-950/55 hover:bg-red-900/65 border-red-400/45 text-red-200'],
+      ['cc_q2_st','⚡ Cortocircuito 2φ Fases S-T en Salida Q2 (Quema Q2-S/T)','bg-orange-950/55 hover:bg-orange-900/65 border-orange-400/45 text-orange-200'],
+      ['cc_q3_rst','⚡ Cortocircuito 3φ en Salida Q3 (Quema 3 NH de Q3)','bg-amber-950/55 hover:bg-amber-900/65 border-amber-400/45 text-amber-200'],
+      ['cc_trafo_mt','💥 Cortocircuito Primario Trafo (Fusión DIN)','bg-orange-950/50 hover:bg-orange-900/60 border-orange-500/35 text-orange-200'],
+      ['earth_mt','🌍 Falla Fase-Tierra MT (50N + Retorno PAT)','bg-amber-950/50 hover:bg-amber-900/60 border-amber-500/35 text-amber-200'],
+      ['buchholz','🫧 Falla Interna Trafo (Disparo Buchholz)','bg-yellow-950/50 hover:bg-yellow-900/60 border-yellow-500/35 text-yellow-200'],
+      ['lightning','🌩️ Sobretensión Rayo (Descargadores ZnO)','bg-indigo-950/50 hover:bg-indigo-900/60 border-indigo-400/40 text-indigo-200']
+    ];
+    const CAMS = {
+      overview: ['Vista General',   [0,1.3,0],       19.5, 1.12,  0.38],
+      mt:       ['Maniobra MT',     [-3.2,1.9,0],     9.2, 1.18,  0.25],
+      fuses:    ['Fusibles DIN',    [1.3,1.9,0],      5.8, 1.18,  0.25],
+      trafo:    ['Transformador',   [3.6,1.7,0],      6.8, 1.15,  0.55],
+      bt:       ['TGBT',            [6.4,1.25,0.2],   5.2, 1.28,  0.18],
+      nh:       ['🔎 Fusibles NH',  [6.42,1.18,0.55], 2.95,1.42,  0.04],
+      pat:      ['⏚ Malla PAT',     [0,-.1,0],       17.5, 0.92,  0.22]
+    };
+
+    const INFO = {
+      all:           ['VISTA COMPLETA','SET 13,2 / 0,4 kV · 630 kVA','Estación transformadora industrial bajo IEC / AEA 95403 / IRAM 2281. TGBT con seccionadores portafusibles NH (sin cajas moldeadas).',[['Potencia','630 kVA · Dyn11'],['Fases IRAM','R(Marrón) S(Negro) T(Rojo)'],['Neutro / PAT','N(Celeste) / PE(Verde-Am.)']]],
+      acometida:     ['ACOMETIDA MT','Pórtico y Barras 13,2 kV','Acometida aérea sobre aisladores de porcelana y barras de Cu con indicadores capacitivos de tensión.',[['Un / Um','13,2 / 17,5 kV · BIL 95 kV'],['Barras','Cu 40×10 mm · R-S-T']]],
+      maniobra:      ['MANIOBRA','Aparamenta de Corte y Seccionamiento','Seccionador 89-L (sin carga), interruptor en vacío 52-MT, SBC 89-TR y 4 seccionadores portafusibles NH en TGBT.',[['52-MT','Vacío 17,5 kV · 630 A · 25 kA'],['TGBT NH','89-BT (1000A) + Q1..Q3 (APR)']]],
+      protecciones:  ['PROTECCIONES','Protección Integral MT, Trafo y NH BT','Coordinación selectiva: ZnO, relé 50/51/50N, fusibles DIN 50 A, Buchholz y fusibles NH gG en cabecera y salidas BT.',[['DIN 43625','50 A · Rango Completo · 50 kA'],['NH gG BT','1000/400/250/160 A · 120 kA']]],
+      medicion:      ['MEDICIÓN','TI, TV y Relé Multifunción','Transformadores de medida en resina epoxi que alimentan al relé digital 50/51/50N y telemetría SCADA.',[['TI / TV','50/5 A (5P10) · 13,2kV/110V'],['Relé','50/51 · 50N/51N · 63']]],
+      transformador: ['TRANSFORMADOR','Trafo Trifásico 630 kVA (IRAM 2250)','Baño de aceite ONAN con aletas, conservador, relé Buchholz, silica gel y batea cortafuego.',[['Grupo / ucc','Dyn11 · 4 % · 50 Hz'],['I1n / I2n','27,56 A / 909,3 A']]],
+      bt:            ['BAJA TENSIÓN','TGBT 400 / 231 V (IEC 61439 · NH)','Tablero principal BT sin cajas moldeadas: seccionador general 89-BT (1000 A) + barras R-S-T-N-PE + 3 salidas NH (Q1-Q3).',[['General','89-BT · NH-3/4 · 1000 A gG'],['Salidas NH','400 A · 250 A · 160 A gG']]],
+      pat:           ['SISTEMA PAT','Malla Equipotencial y Jabalinas','Cu desnudo 50 mm² a -0,45 m, 8 jabalinas Ac-Cu 2,4 m y barra colectora BCPT.',[['Normas','IRAM 2281 · AEA 95403'],['Resistencia','R_PAT ≈ 1,4 Ω (< 2 Ω)']]],
+      portico:       ['ACOMETIDA MT','Pórtico de Acometida 13,2 kV','Estructura galvanizada con cadenas de aisladores de porcelana y bajada a descargadores.',[['Tensión','13,2 kV · 50 Hz'],['PAT','Estructura a malla']]],
+      zno:           ['SOBRETENSIONES','Descargadores ZnO 15 kV','Varistores de óxido metálico sin explosores que derivan impulsos de rayo a la malla PAT.',[['Ur / Uc','15 kV / 12 kV'],['In (8/20 µs)','10 kA · Clase 1']]],
+      sw89L:         ['MANIOBRA MT','Seccionador de Línea (89-L)','Corte visible en aire sin poder de corte bajo carga. Requiere abrir 52-MT previamente.',[['Norma','IEC 62271-102'],['Enclav.','Con 89-T1 y 52-MT']]],
+      sw89T1:        ['PAT · SEGURIDAD','Cuchilla PAT Entrada (89-T1)','Cortocircuita y pone a tierra aguas abajo de 89-L (4ª Regla de Oro).',[['Icc cierre','25 kA cresta'],['Enclav.','Bloqueada si 89-L cerrado']]],
+      titv:          ['MEDICIÓN','TI y TV en Resina Epoxi','Señales aisladas de corriente y tensión para el relé 50/51/50N y SCADA.',[['TI','50 / 5 A · 5P10'],['TV','13.200/√3 : 110/√3 V']]],
+      relay:         ['RELÉ DIGITAL','Gabinete Relé 50/51/50N/51N','Supervisa TI y contactos Buchholz; ordena apertura de 52-MT.',[['Funciones','50/51 · 50N/51N · 63'],['Disparo 50N','~80 ms']]],
+      sw52MT:        ['MANIOBRA MT','Interruptor en Vacío (52-MT)','Botellas de vacío visibles; interrumpe carga nominal y cortocircuitos hasta 25 kA.',[['Norma','IEC 62271-100'],['In / Isc','630 A / 25 kA']]],
+      barrasMT:      ['BARRAS MT','Barras Colectoras 13,2 kV','Barras de Cu 40×10 mm con identificación IRAM y LEDs capacitivos de tensión.',[['Sección','Cu 40 × 10 mm'],['Fases','R · S · T']]],
+      sw89TR:        ['PROTECCIÓN TRAFO','SBC 89-TR + Fusibles DIN 43625','Interruptor-fusible con cartuchos limitadores 50 A cuyo percutor abre las 3 fases.',[['Cartuchos','17,5 kV · 50 A · 50 kA'],['Norma','IEC 62271-105 / 60282-1']]],
+      sw89T2:        ['PAT · SEGURIDAD','Cuchilla PAT Trafo (89-T2)','Pone a tierra el primario del transformador tras abrir 89-TR.',[['Enclav.','Mecánico con 89-TR'],['Conexión','Bajada a malla PAT']]],
+      trafo:         ['TRANSFORMADOR','Trafo 630 kVA · 13,2/0,4 kV','Aceite mineral ONAN, conservador, silica gel, batea cortafuego y neutro 2N a tierra.',[['Norma','IRAM 2250 · Dyn11'],['I1n / I2n','27,56 A / 909,3 A']]],
+      buchholz:      ['PROTECCIÓN 63','Relé Buchholz','Detecta gases o flujo violento de aceite por arco interno y dispara 52-MT.',[['Etapa 1/2','Alarma / Disparo 52-MT']]],
+      tgbt:          ['BAJA TENSIÓN','TGBT 400 V · Arquitectura Full NH','Tablero general BT con barras R-S-T-N-PE, seccionador general 89-BT (1000 A) y 3 salidas NH (Q1..Q3).',[['Cabecera','89-BT · NH-3/4 · 1000 A'],['Neutro','TN-S rígido a PAT']]],
+      nh_all:        ['SECCIONADORES NH','Seccionadores Portafusibles NH (89-BT + Q1-Q3)','4 regletas tripolares IEC 60947-3 con 12 fusibles limitadores NH gG (IEC 60269-2) de corte visible.',[['Calibres','1000 A · 400 A · 250 A · 160 A'],['Poder Corte','120 kA · 500 V AC']]]
+    };
+
+    /* ==================== 2. AUDIO Y UI AUXILIAR ==================== */
+    const Sound = {
+      ok: false,
+      init() { if (!this.ok && window.Tone) { try { Tone.start(); this.ok = true; } catch {} } },
+      sw(heavy) {
+        if (!state.sound || !window.Tone) return; this.init();
+        try {
+          const s = new Tone.MembraneSynth({ pitchDecay: heavy ? .08 : .03, octaves: heavy ? 4 : 2, envelope: { attack: .002, decay: heavy ? .18 : .08, sustain: 0 } }).toDestination();
+          s.volume.value = -10; s.triggerAttackRelease(heavy ? 'G1' : 'C3', '16n'); setTimeout(() => s.dispose(), 400);
+        } catch {}
+      },
+      arc(dur = .7) {
+        if (!state.sound || !window.Tone) return; this.init();
+        try {
+          const n = new Tone.Noise('white'), f = new Tone.Filter(1400, 'bandpass'), e = new Tone.AmplitudeEnvelope({ attack: .01, decay: dur, sustain: .1, release: .15 }).toDestination();
+          n.connect(f); f.connect(e); n.volume.value = -12; n.start(); e.triggerAttackRelease(dur);
+          setTimeout(() => { n.stop(); n.dispose(); f.dispose(); e.dispose(); }, (dur + .4) * 1000);
+        } catch {}
+      },
+      beep(alert) {
+        if (!state.sound || !window.Tone) return; this.init();
+        try { const o = new Tone.Synth().toDestination(); o.volume.value = -14; o.triggerAttackRelease(alert ? 'A5' : 'E5', '16n'); setTimeout(() => o.dispose(), 300); } catch {}
+      }
+    };
+
+    function toast(msg, type = 'info') {
+      const cls = { info: 'bg-slate-900/95 border-sky-400/60 text-sky-100', warn: 'bg-amber-950/95 border-amber-400/70 text-amber-100', error: 'bg-rose-950/95 border-rose-500/80 text-rose-100', success: 'bg-emerald-950/95 border-emerald-400/70 text-emerald-100' }[type];
+      const el = document.createElement('div');
+      el.className = `px-4 py-2 rounded-xl border text-xs font-semibold shadow-2xl backdrop-blur-md transition-all duration-300 ${cls}`;
+      el.textContent = msg; $('toasts').appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; el.style.transform = 'translateY(-8px)'; setTimeout(() => el.remove(), 300); }, 3600);
+    }
+
+    function logSOE(msg, lv = 'info') {
+      const c = { info: 'text-slate-300', ok: 'text-emerald-300', warn: 'text-amber-300', fault: 'text-rose-400 font-bold' }[lv];
+      const d = new Date(), ts = d.toTimeString().slice(0,8) + '.' + String(d.getMilliseconds()).padStart(3,'0').slice(0,2);
+      const r = document.createElement('div'); r.className = c; r.textContent = `[${ts}] ${msg}`;
+      const el = $('soe-log'); el.prepend(r); while (el.children.length > 50) el.lastChild.remove();
+    }
+
+    function inspect(id) {
+      if (id && id.startsWith('nh_q_')) {
+        const [, , qiStr, piStr] = id.split('_');
+        const qi = +qiStr, q = state.nh[qi];
+        if (!q) return;
+        const n = state.nodes;
+        const curA = q.isMain ? (n.ibt || 0) : (n.feederA ? n.feederA[qi] : 0);
+        if (piStr !== undefined) {
+          const pi = +piStr, f = q.fuses[pi], ph = PHASE_NAMES[pi];
+          const stTxt = f.removed ? 'EXTRAÍDO (ALOJAMIENTO VACÍO)' : f.blown ? '🔥 QUEMADO / FUNDIDO' : '✔ OK (OPERATIVO)';
+          const phActive = q.isMain ? (n.busBTPhase && n.busBTPhase[pi]) : (n.feederPhase && n.feederPhase[qi][pi]);
+          const phA = phActive ? Math.round((q.isMain ? (n.ibt || 0) : q.nomA) / 3) : 0;
+          $('insp-tag').textContent = `FUSIBLE ${q.size} · ${q.id}-${ph}`;
+          $('insp-title').textContent = `Fusible ${q.size} (${q.rating}) — Fase ${ph} (${q.id})`;
+          $('insp-desc').textContent = q.closed
+            ? `Cartucho cerámico limitador con percutor frontal de fusión. Para extraerlo o reponerlo, abrí primero el seccionador ${q.id} en el Panel de Maniobras o en el Unifilar.`
+            : `Seccionador ${q.id} ABIERTO (corte visible). Hacé clic en este fusible 3D, en el panel o en el chip [${ph}] del Unifilar para ${f.removed ? 'instalar un cartucho nuevo' : 'extraerlo con la manija NH'}.`;
+          $('insp-specs').innerHTML = [
+            ['Estado Fusible', stTxt],
+            ['Seccionador', q.closed ? 'CERRADO (I)' : 'ABIERTO (O · Corte visible)'],
+            ['Corriente Fase', `${phA} A`],
+            ['Calibre / Curva', `${q.size} · ${q.rating} · Icn 120 kA`],
+            ['Norma', 'IEC 60269-2 / VDE 0636']
+          ].map(([k,v]) => `<div class="flex justify-between gap-2"><span class="text-slate-400 shrink-0">${k}:</span><span class="text-right text-slate-100">${v}</span></div>`).join('');
+          return;
+        } else {
+          $('insp-tag').textContent = `SECCIONADOR ${q.id}`;
+          $('insp-title').textContent = `${q.name} (${q.size} · ${q.rating})`;
+          $('insp-desc').textContent = `Seccionador portafusibles tripolar IEC 60947-3 con tapa basculante hacia el frente y visor acrílico transparente. Corte visible y extracción segura de los 3 fusibles NH.`;
+          $('insp-specs').innerHTML = [
+            ['Estado', q.closed ? 'CERRADO (I)' : 'ABIERTO (O · Corte visible)'],
+            ['Corriente', `${curA} A / ${q.nomA} A nom.`],
+            ['Fusibles R / S / T', q.fuses.map(f => f.removed ? '⬜' : f.blown ? '🔥' : 'OK').join(' · ')],
+            ['Norma', 'IEC 60947-3 · AC-22B']
+          ].map(([k,v]) => `<div class="flex justify-between gap-2"><span class="text-slate-400 shrink-0">${k}:</span><span class="text-right text-slate-100">${v}</span></div>`).join('');
+          return;
+        }
+      }
+      const d = INFO[id]; if (!d) return;
+      $('insp-tag').textContent = d[0]; $('insp-title').textContent = d[1]; $('insp-desc').textContent = d[2];
+      $('insp-specs').innerHTML = d[3].map(([k,v]) => `<div class="flex justify-between gap-2"><span class="text-slate-400 shrink-0">${k}:</span><span class="text-right text-slate-100">${v}</span></div>`).join('');
+    }
+
+    // Construir listas UI
+    $('cat-list').innerHTML = CATS.map(([id,lbl,dot]) => `<button data-cat="${id}" class="cat-btn text-left px-2.5 py-2 rounded-lg text-xs font-medium border border-slate-700/80 bg-slate-800/60 hover:bg-slate-700/70 text-slate-200 flex items-center justify-between"><span>${lbl}</span>${dot?`<span class="w-2.5 h-2.5 rounded-full ${dot} shrink-0"></span>`:''}</button>`).join('');
+    $('sw-list').innerHTML = SWITCHES.map(([id,name,sub,col,subId]) => `<div class="flex items-center justify-between gap-2 bg-slate-900/60 border border-slate-700/70 rounded-lg px-2.5 py-1.5"><div class="min-w-0"><div class="font-bold ${col} text-[11px] truncate">${name}</div><div ${subId?`id="${subId}"`:''} class="text-[10px] text-slate-400 truncate">${sub}</div></div><button data-sw="${id}" class="sw-btn px-2.5 py-1 rounded-md text-[11px] font-bold mono shrink-0"></button></div>`).join('');
+    $('fault-list').innerHTML = FAULTS.map(([id,lbl,cls]) => `<button data-fault="${id}" class="fault-btn text-left px-2.5 py-1.5 rounded-lg border text-[11px] font-medium ${cls}">${lbl}</button>`).join('');
+    Object.entries(CAMS).forEach(([k,[lbl]]) => {
+      const b = document.createElement('button');
+      b.dataset.cam = k; b.textContent = lbl;
+      b.className = k === 'pat' ? 'cam-btn px-2.5 py-1 rounded-lg bg-emerald-900/50 hover:bg-emerald-800/70 border border-emerald-500/40 text-emerald-200 text-[11px] font-semibold whitespace-nowrap'
+        : k === 'nh' ? 'cam-btn px-2.5 py-1 rounded-lg bg-teal-900/55 hover:bg-teal-800/75 border border-teal-400/50 text-teal-200 text-[11px] font-semibold whitespace-nowrap'
+        : 'cam-btn px-2.5 py-1 rounded-lg bg-slate-800/80 hover:bg-slate-700 border border-slate-600 text-slate-200 text-[11px] font-semibold whitespace-nowrap';
+      $('cam-bar').appendChild(b);
+    });
+
+    function renderNHPanel() {
+      const n = state.nodes;
+      $('nh-list').innerHTML = state.nh.map((q, qi) => {
+        const curA = q.isMain ? (n.ibt || 0) : (n.feederA ? n.feederA[qi] : 0);
+        const swCls = q.closed ? 'bg-rose-500/30 border border-rose-400 text-rose-100' : 'bg-slate-800 border border-slate-600 text-slate-300';
+        const needsReplace = !q.closed && q.fuses.some(f => f.blown || f.removed);
+        const fBtns = q.fuses.map((f, pi) => {
+          const ph = PHASE_NAMES[pi];
+          const lbl = f.removed ? `${ph} ⬜` : f.blown ? `${ph} 🔥` : `${ph} OK`;
+          const cls = f.removed
+            ? 'bg-slate-900/90 border-slate-600 text-slate-400 hover:border-sky-400'
+            : f.blown
+              ? 'bg-rose-950/90 border-rose-500 text-rose-300 font-bold pulse-fast hover:bg-rose-900'
+              : 'bg-emerald-950/60 border-emerald-500/45 text-emerald-200 hover:border-amber-400';
+          return `<button data-nh-q="${qi}" data-nh-p="${pi}" class="nh-fuse-btn flex-1 py-1 px-1 rounded border text-[10px] mono transition ${cls}" title="${q.closed ? 'Abrir seccionador para extraer' : (f.removed ? 'Instalar fusible nuevo' : 'Extraer fusible')}">${lbl}</button>`;
+        }).join('');
+        return `<div class="bg-slate-900/65 border ${q.isMain ? 'border-amber-500/45' : 'border-slate-700/75'} rounded-lg p-2 space-y-1.5">
+          <div class="flex items-center justify-between gap-1.5">
+            <div class="min-w-0">
+              <div class="font-bold ${q.isMain ? 'text-amber-300' : 'text-teal-200'} text-[11px] truncate">${q.name}</div>
+              <div class="text-[10px] text-slate-400 mono">${q.size} · ${q.rating} · <span class="${curA>0?'text-emerald-300':'text-slate-500'}">${curA} A</span></div>
+            </div>
+            <button data-nh-sw="${qi}" class="nh-sw-btn px-2 py-1 rounded-md text-[10px] font-bold mono shrink-0 ${swCls}">${q.closed ? 'CERRADO (I)' : 'ABIERTO (O)'}</button>
+          </div>
+          <div class="flex items-center gap-1">${fBtns}${needsReplace ? `<button data-nh-rep="${qi}" class="nh-rep-btn px-1.5 py-1 rounded border border-sky-400/50 bg-sky-500/20 hover:bg-sky-500/35 text-sky-200 text-[10px] font-bold shrink-0" title="Reponer todos los fusibles quemados/extraídos">Reponer</button>` : ''}</div>
+        </div>`;
+      }).join('');
+
+      $$('.nh-sw-btn').forEach(b => b.onclick = () => toggleNHSwitch(+b.dataset.nhSw));
+      $$('.nh-fuse-btn').forEach(b => b.onclick = () => toggleNHFuse(+b.dataset.nhQ, +b.dataset.nhP));
+      $$('.nh-rep-btn').forEach(b => b.onclick = () => replaceAllNH(+b.dataset.nhRep));
+    }
+
+    /* ==================== 3. MOTOR THREE.JS Y CÁMARA ORBITAL ==================== */
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0b1222);
+    scene.fog = new THREE.FogExp2(0x0b1222, 0.016);
+    const camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 0.1, 140);
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    renderer.setSize(innerWidth, innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.12;
+    $('viewport').appendChild(renderer.domElement);
+
+    scene.add(new THREE.HemisphereLight(0xdbeafe, 0x1e293b, 0.75));
+    const dirLight = new THREE.DirectionalLight(0xfffbeb, 1.15);
+    dirLight.position.set(11, 18, 12); dirLight.castShadow = true;
+    dirLight.shadow.mapSize.set(2048, 2048);
+    Object.assign(dirLight.shadow.camera, { near: 2, far: 45, left: -13, right: 13, top: 13, bottom: -13 });
+    dirLight.shadow.bias = -0.0008;
+    scene.add(dirLight);
+    const fillLight = new THREE.DirectionalLight(0x7dd3fc, 0.48); fillLight.position.set(-12, 8, -10); scene.add(fillLight);
+    const tgbtLight = new THREE.PointLight(0xe0f2fe, 0.9, 6.5, 1.5); tgbtLight.position.set(6.45, 1.55, 2.35); scene.add(tgbtLight);
+    const faultLight = new THREE.PointLight(0xff6600, 0, 10, 1.8); scene.add(faultLight);
+
+    const camCtrl = {
+      t: new THREE.Vector3(0, 1.4, 0), gt: new THREE.Vector3(0, 1.4, 0),
+      s: new THREE.Spherical(19.5, 1.14, 0.42), gs: new THREE.Spherical(19.5, 1.14, 0.42),
+      drag: false, pan: false, px: 0, py: 0, dx: 0, dy: 0, pinch: 0,
+      update() {
+        this.t.lerp(this.gt, .12);
+        this.s.radius += (this.gs.radius - this.s.radius) * .12;
+        this.s.phi += (this.gs.phi - this.s.phi) * .12;
+        this.s.theta += (this.gs.theta - this.s.theta) * .12;
+        camera.position.setFromSpherical(this.s).add(this.t);
+        camera.lookAt(this.t);
+      },
+      go(t, r, p, th) { this.gt.set(...t); this.gs.set(r, p, th); },
+      preset(k) { const c = CAMS[k] || CAMS.overview; this.go(c[1], c[2], c[3], c[4]); if (k === 'pat') { setXray(true); setCat('pat'); } }
+    };
+
+    const cvs = renderer.domElement;
+    cvs.addEventListener('contextmenu', e => e.preventDefault());
+    cvs.addEventListener('mousedown', e => { camCtrl.drag = true; camCtrl.pan = e.button === 2 || e.shiftKey; camCtrl.px = camCtrl.dx = e.clientX; camCtrl.py = camCtrl.dy = e.clientY; });
+    addEventListener('mousemove', e => {
+      if (!camCtrl.drag) return;
+      const dx = e.clientX - camCtrl.px, dy = e.clientY - camCtrl.py; camCtrl.px = e.clientX; camCtrl.py = e.clientY;
+      if (!camCtrl.pan) { camCtrl.gs.theta -= dx * .0065; camCtrl.gs.phi = Math.max(.2, Math.min(Math.PI * .495, camCtrl.gs.phi - dy * .0065)); }
+      else {
+        const sp = camCtrl.gs.radius * .0014, fw = new THREE.Vector3(); camera.getWorldDirection(fw); fw.y = 0; fw.normalize();
+        const rt = new THREE.Vector3().crossVectors(fw, new THREE.Vector3(0,1,0)).normalize();
+        camCtrl.gt.addScaledVector(rt, -dx * sp).addScaledVector(fw, dy * sp);
+      }
+    });
+    addEventListener('mouseup', e => { if (camCtrl.drag && Math.hypot(e.clientX - camCtrl.dx, e.clientY - camCtrl.dy) < 5) pick3D(e.clientX, e.clientY); camCtrl.drag = false; });
+    cvs.addEventListener('wheel', e => { e.preventDefault(); camCtrl.gs.radius = Math.max(2.0, Math.min(36, camCtrl.gs.radius * (1 + e.deltaY * .001))); }, { passive: false });
+    cvs.addEventListener('touchstart', e => {
+      if (e.touches.length === 1) { camCtrl.drag = true; camCtrl.pan = false; camCtrl.px = camCtrl.dx = e.touches[0].clientX; camCtrl.py = camCtrl.dy = e.touches[0].clientY; }
+      else if (e.touches.length === 2) { camCtrl.drag = false; camCtrl.pinch = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY); }
+    }, { passive: true });
+    cvs.addEventListener('touchmove', e => {
+      if (e.touches.length === 1 && camCtrl.drag) {
+        const dx = e.touches[0].clientX - camCtrl.px, dy = e.touches[0].clientY - camCtrl.py; camCtrl.px = e.touches[0].clientX; camCtrl.py = e.touches[0].clientY;
+        camCtrl.gs.theta -= dx * .008; camCtrl.gs.phi = Math.max(.22, Math.min(Math.PI * .495, camCtrl.gs.phi - dy * .008));
+      } else if (e.touches.length === 2) {
+        const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+        if (camCtrl.pinch > 0) camCtrl.gs.radius = Math.max(2.2, Math.min(36, camCtrl.gs.radius * (camCtrl.pinch / d)));
+        camCtrl.pinch = d;
+      }
+    }, { passive: true });
+    cvs.addEventListener('touchend', e => { if (camCtrl.drag && e.changedTouches.length === 1 && Math.hypot(e.changedTouches[0].clientX - camCtrl.dx, e.changedTouches[0].clientY - camCtrl.dy) < 8) pick3D(e.changedTouches[0].clientX, e.changedTouches[0].clientY); camCtrl.drag = false; camCtrl.pinch = 0; }, { passive: true });
+
+    /* ==================== 4. FÁBRICA 3D Y MATERIALES ==================== */
+    const meshes = [], groundMeshes = [];
+    const mat = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: o.r ?? .45, metalness: o.m ?? .35, transparent: !!o.tr, opacity: o.op ?? 1, emissive: new THREE.Color(o.em ?? 0), emissiveIntensity: o.ei ?? 0 });
+    const M = {
+      steel: mat(0x94a3b8,{m:.7,r:.35}), dark: mat(0x334155,{m:.55}), cu: mat(0xd97706,{m:.88,r:.22}), cuBare: mat(0xb45309,{m:.85,r:.28}),
+      porc: mat(0x7c2d12,{m:.15,r:.2}), poly: mat(0x64748b,{m:.1,r:.55}), epoxy: mat(0x991b1b,{m:.15,r:.32}), trafo: mat(0x475569,{m:.45,r:.4}),
+      cab: mat(0x3b485b,{m:.4}), conc: mat(0x283244,{m:.05,r:.9}), soil: mat(0x1b1714,{m:0,r:1,tr:1,op:.42}),
+      pat: mat(0x22c55e,{m:.3,r:.35,em:0x065f46,ei:.25}), sil: mat(0xe2e8f0,{m:.88,r:.2}), fuse: mat(0xf8fafc,{m:.08,r:.25}),
+      glass: mat(0x38bdf8,{m:.1,r:.1,tr:1,op:.45}), visor: mat(0xbae6fd,{m:.1,r:.08,tr:1,op:.22}),
+      yel: mat(0xfacc15,{em:0xca8a04,ei:.35}), nhBody: mat(0x1e293b,{m:.2,r:.6}), nhCover: mat(0x475569,{m:.25,r:.45}),
+      puller: mat(0xf97316,{m:.15,r:.4}),
+      pR: mat(0x92400e,{m:.2,r:.4}), pS: mat(0x111827,{m:.2,r:.4}), pT: mat(0xdc2626,{m:.2,r:.4}), pN: mat(0x38bdf8,{m:.2,r:.4})
+    };
+    const PZ = [-1.25, 0, 1.25], PM = [M.pR, M.pS, M.pT], BTZ = [-.75, -.18, .38, .95], BTM = [M.pR, M.pS, M.pT, M.pN];
+
+    function reg(m, cats, id, isG = false) {
+      m.castShadow = !isG; m.receiveShadow = true; m.material = m.material.clone();
+      m.userData = { cats: Array.isArray(cats) ? cats : [cats], id, isG, oc: m.material.color.clone(), oe: m.material.emissive.clone(), oei: m.material.emissiveIntensity, oop: m.material.opacity, otr: m.material.transparent };
+      meshes.push(m); if (isG) groundMeshes.push(m); return m;
+    }
+    const box = (p, w, h, d, x, y, z, mt, c, id, g = false) => { const m = reg(new THREE.Mesh(new THREE.BoxGeometry(w,h,d), mt), c, id, g); m.position.set(x,y,z); p.add(m); return m; };
+    const cyl = (p, rt, rb, h, s, x, y, z, mt, c, id, rz = 0, rx = 0) => { const m = reg(new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,s), mt), c, id); m.position.set(x,y,z); m.rotation.set(rx,0,rz); p.add(m); return m; };
+    function cable(p, a, b, r, mt, c, id) {
+      const v1 = new THREE.Vector3(...a), v2 = new THREE.Vector3(...b), m = reg(new THREE.Mesh(new THREE.CylinderGeometry(r,r,v1.distanceTo(v2),10), mt), c, id);
+      m.position.copy(v1).add(v2).multiplyScalar(.5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0), v2.clone().sub(v1).normalize()); p.add(m); return m;
+    }
+    function insul(p, x, y, z, h, r, ribs, mt, c, id, flip = false) {
+      const g = new THREE.Group(); g.position.set(x,y,z); if (flip) g.rotation.z = Math.PI;
+      cyl(g, r*.52, r*.58, h, 12, 0, h/2, 0, mt, c, id);
+      for (let i = 1; i <= ribs; i++) cyl(g, r, r*.85, h*.085, 14, 0, h*i/(ribs+1), 0, mt, c, id);
+      p.add(g); return g;
+    }
+
+    /* ==================== 5. CONSTRUCCIÓN DE LA SUBESTACIÓN 3D ==================== */
+    const root = new THREE.Group(); scene.add(root);
+    const A = { b89L:[], b89T1:[], p52:[], arc52:[], b89TR:[], fuses:[], strikers:[], b89T2:[], vLEDs:[], nh:[] };
+    const PAT1_C = 0.264, PAT1_O = -0.82, PAT2_C = 0.312, PAT2_O = -1.42, PAT_Y = -0.52;
+
+    // 5.1 Platea, grilla y suelo
+    box(root, 16, .28, 8.2, 0, -.14, 0, M.conc, 'base', null, true);
+    const grid = new THREE.GridHelper(32, 32, 0x334155, 0x1e293b); grid.position.y = -.01; scene.add(grid);
+    const soil = new THREE.Mesh(new THREE.BoxGeometry(16.2, 2.2, 8.4), M.soil); soil.position.y = -1.35; soil.renderOrder = -1; root.add(soil);
+    [[-7.9,-4],[7.9,-4],[-7.9,4],[7.9,4]].forEach(([x,z]) => cyl(root, .045, .045, 1.8, 8, x, .9, z, M.dark, 'base'));
+
+    // 5.2 Malla PAT, 8 jabalinas, BCPT y bajadas
+    [-3.5,-1.75,0,1.75,3.5].forEach(z => cyl(root, .032, .032, 15, 8, 0, PAT_Y, z, M.pat, 'pat', 'pat', Math.PI/2));
+    [-7.5,-5,-2.5,0,2.5,5,7.5].forEach(x => cyl(root, .032, .032, 7, 8, x, PAT_Y, 0, M.pat, 'pat', 'pat', 0, Math.PI/2));
+    [-7.5,-2.5,2.5,7.5].forEach(jx => [-3.5,3.5].forEach(jz => {
+      cyl(root, .055, .035, 2.2, 10, jx, PAT_Y-1, jz, M.cuBare, 'pat', 'pat');
+      box(root, .14, .12, .14, jx, PAT_Y, jz, M.cu, 'pat', 'pat');
+      box(root, .34, .12, .34, jx, .02, jz, M.dark, 'pat', 'pat');
+      box(root, .24, .14, .24, jx, .03, jz, M.pat, 'pat', 'pat');
+    }));
+    box(root, .9, .55, .12, 0, .3, 3.65, M.dark, 'pat', 'pat');
+    box(root, .78, .09, .05, 0, .42, 3.73, M.cu, 'pat', 'pat');
+    [
+      [[0,.42,3.73],[0,PAT_Y,3.5]], [[-7.2,0,-2],[-7.2,PAT_Y,-1.75]], [[-7.2,0,2],[-7.2,PAT_Y,1.75]],
+      [[-6,1.35,-1.25],[-6,PAT_Y,-1.75]], [[-6,1.35,0],[-6,PAT_Y,0]], [[-6,1.35,1.25],[-6,PAT_Y,1.75]],
+      [[-3.82,1.74,0],[-3.82,PAT_Y,0]], [[-3,1.25,0],[-3,PAT_Y,0]], [[-1.5,.85,0],[-1.5,PAT_Y,0]],
+      [[2.08,1.66,0],[2.08,PAT_Y,0]], [[3.5,.35,-.9],[3.5,PAT_Y,-1.75]],
+      [[4.55,2.25,.95],[4.8,.2,1.35]], [[4.8,.2,1.35],[5,PAT_Y,1.75]], [[6.42,.24,-.45],[6.42,PAT_Y,0]]
+    ].forEach(([a,b]) => cable(root, a, b, .025, M.pat, 'pat', 'pat'));
+
+    // 5.3 Pórtico MT (X=-7.2) y Descargadores ZnO (X=-6.0)
+    [-2,2].forEach(z => { box(root, .22, 4.8, .22, -7.2, 2.4, z, M.steel, 'acometida', 'portico'); cable(root, [-7.2,3.9,z], [-7.2,4.6,z*.65], .04, M.steel, 'acometida', 'portico'); });
+    box(root, .24, .24, 4.5, -7.2, 4.65, 0, M.steel, 'acometida', 'portico');
+    [-1.5,1.5].forEach(z => box(root, .16, 1.35, .16, -6, .675, z, M.steel, 'protecciones', 'zno'));
+    box(root, .22, .12, 3.3, -6, 1.35, 0, M.steel, 'protecciones', 'zno');
+    PZ.forEach((z,i) => {
+      insul(root, -7.2, 4.62, z, .62, .11, 5, M.porc, 'acometida', 'portico', true);
+      cable(root, [-11.5,4.45,z], [-7.2,3.95,z], .028, M.cu, 'acometida', 'portico');
+      cyl(root, .055, .055, .18, 10, -7.5, 4, z, PM[i], 'acometida', 'portico', Math.PI/2);
+      cable(root, [-7.2,3.95,z], [-6,2.55,z], .026, M.cu, 'acometida', 'portico');
+      insul(root, -6, 1.41, z, .95, .12, 8, M.poly, 'protecciones', 'zno');
+      cyl(root, .07, .07, .08, 12, -6, 2.38, z, M.sil, 'protecciones', 'zno');
+      cable(root, [-6,2.4,z], [-6,2.55,z], .022, M.cu, 'protecciones', 'zno');
+      box(root, .12, .14, .12, -5.85, 1.22, z, M.dark, ['protecciones','pat'], 'zno');
+      cable(root, [-6,2.55,z], [-4.95,2.55,z], .026, M.cu, 'acometida', 'barrasMT');
+    });
+
+    // 5.4 Seccionador 89-L + PAT 89-T1 (X=-4.5)
+    [-1.55,1.55].forEach(z => box(root, .14, 1.65, .14, -4.5, .825, z, M.steel, 'maniobra', 'sw89L'));
+    box(root, 1.48, .12, 3.3, -4.42, 1.65, 0, M.steel, 'maniobra', 'sw89L');
+    box(root, .34, .48, .28, -4.5, 1.15, 1.85, M.cab, 'maniobra', 'sw89L');
+    cyl(root, .045, .045, 3.2, 12, -3.82, 1.74, 0, M.pat, ['pat','maniobra'], 'sw89T1', 0, Math.PI/2);
+    PZ.forEach(z => {
+      insul(root, -4.95, 1.71, z, .75, .095, 5, M.porc, 'maniobra', 'sw89L');
+      insul(root, -4.10, 1.71, z, .75, .095, 5, M.porc, 'maniobra', 'sw89L');
+      box(root, .14, .13, .14, -4.95, 2.52, z, M.cu, 'maniobra', 'sw89L');
+      box(root, .18, .13, .14, -4.08, 2.52, z, M.cu, 'maniobra', 'sw89L');
+      box(root, .10, .10, .11, -3.99, 2.47, z, M.pat, ['pat','maniobra'], 'sw89T1');
+      const pL = new THREE.Group(); pL.position.set(-4.95, 2.52, z);
+      box(pL, .88, .065, .085, .44, 0, 0, M.cu, 'maniobra', 'sw89L');
+      box(pL, .14, .075, .095, .82, 0, 0, M.sil, 'maniobra', 'sw89L');
+      root.add(pL); A.b89L.push(pL);
+      const pT = new THREE.Group(); pT.position.set(-3.82, 1.74, z); pT.rotation.z = PAT1_O;
+      box(pT, .075, .77, .075, 0, .385, 0, M.pat, ['pat','maniobra'], 'sw89T1');
+      box(pT, .085, .12, .085, 0, .72, 0, M.cu, ['pat','maniobra'], 'sw89T1');
+      box(pT, .082, .14, .082, 0, .38, 0, M.yel, ['pat','maniobra'], 'sw89T1');
+      root.add(pT); A.b89T1.push(pT);
+      cable(root, [-4.1,2.52,z], [-3.15,2.52,z], .026, M.cu, 'acometida', 'barrasMT');
+    });
+
+    // 5.5 TI/TV (X=-3.0) y Gabinete Relé (Z=+2.85)
+    [-1.55,1.55].forEach(z => box(root, .14, 1.35, .14, -3, .675, z, M.steel, 'medicion', 'titv'));
+    box(root, .85, .12, 3.3, -3, 1.35, 0, M.steel, 'medicion', 'titv');
+    PZ.forEach(z => {
+      box(root, .34, .62, .28, -3.1, 1.72, z, M.epoxy, ['medicion','protecciones'], 'titv');
+      cyl(root, .06, .06, .52, 10, -3.1, 2.28, z, M.epoxy, 'medicion', 'titv');
+      box(root, .28, .52, .26, -2.72, 1.67, z, M.epoxy, 'medicion', 'titv');
+      cyl(root, .045, .045, .45, 10, -2.72, 2.15, z, M.epoxy, 'medicion', 'titv');
+      cable(root, [-2.72,2.38,z], [-2.72,2.52,z], .018, M.cu, 'medicion', 'titv');
+      cable(root, [-3.1,2.52,z], [-1.75,2.52,z], .026, M.cu, 'acometida', 'barrasMT');
+    });
+    box(root, .72, 1.65, .48, -2.4, .825, 2.85, M.cab, ['medicion','protecciones'], 'relay');
+    box(root, .42, .28, .03, -2.4, 1.28, 3.1, mat(0x0f172a,{em:0x0ea5e9,ei:.35}), ['medicion','protecciones'], 'relay');
+    A.relayLED = cyl(root, .04, .04, .04, 12, -2.14, 1.48, 3.1, mat(0x22c55e,{em:0x22c55e,ei:.9}), ['protecciones','medicion'], 'relay', 0, Math.PI/2);
+    cable(root, [-3,1.35,1.55], [-2.4,1.35,2.62], .025, M.dark, ['medicion','protecciones'], 'relay');
+    cable(root, [-2.1,1.1,2.62], [-1.5,1.1,1.65], .025, M.dark, 'protecciones', 'relay');
+
+    // 5.6 Interruptor en Vacío 52-MT (X=-1.5) y Barras MT (X=-0.25)
+    box(root, .95, 1.05, 3.1, -1.5, .56, 0, M.cab, ['maniobra','protecciones'], 'sw52MT');
+    box(root, .55, .65, .25, -1.5, .65, 1.62, M.dark, ['maniobra','protecciones'], 'sw52MT');
+    A.flag52 = box(root, .24, .18, .06, -1.5, .8, 1.76, mat(0xef4444,{em:0xef4444,ei:.65}), ['maniobra','protecciones'], 'sw52MT');
+    A.hdl52 = new THREE.Group(); A.hdl52.position.set(-1.5, .52, 1.76);
+    box(A.hdl52, .07, .28, .07, 0, .12, .04, M.sil, 'maniobra', 'sw52MT'); root.add(A.hdl52);
+    [-1.65,1.65].forEach(z => box(root, .14, 1.85, .14, -.25, .925, z, M.steel, 'acometida', 'barrasMT'));
+    box(root, .24, .12, 3.5, -.25, 1.85, 0, M.steel, 'acometida', 'barrasMT');
+    PZ.forEach((z,i) => {
+      cyl(root, .17, .17, .35, 16, -1.5, 1.25, z, M.epoxy, ['maniobra','protecciones'], 'sw52MT');
+      cyl(root, .16, .16, .75, 16, -1.5, 1.80, z, M.glass, ['maniobra','protecciones'], 'sw52MT');
+      cyl(root, .17, .17, .35, 16, -1.5, 2.35, z, M.epoxy, ['maniobra','protecciones'], 'sw52MT');
+      cyl(root, .085, .085, .26, 12, -1.5, 2.02, z, M.cu, ['maniobra','protecciones'], 'sw52MT');
+      A.p52.push(cyl(root, .085, .085, .32, 12, -1.5, 1.73, z, M.sil, ['maniobra','protecciones'], 'sw52MT'));
+      const vf = new THREE.Mesh(new THREE.SphereGeometry(.11,10,10), new THREE.MeshBasicMaterial({color:0x38bdf8,transparent:true,opacity:.9}));
+      vf.position.set(-1.5, 1.86, z); vf.visible = false; root.add(vf); A.arc52.push(vf);
+      box(root, .26, .08, .14, -1.72, 2.52, z, M.cu, ['maniobra','protecciones'], 'sw52MT');
+      box(root, .26, .08, .14, -1.26, 2.52, z, M.cu, ['maniobra','protecciones'], 'sw52MT');
+      cable(root, [-1.22,2.52,z], [-.25,2.52,z], .028, M.cu, 'acometida', 'barrasMT');
+      insul(root, -.25, 1.91, z, .58, .09, 4, M.epoxy, 'acometida', 'barrasMT');
+      box(root, .95, .08, .12, -.05, 2.52, z, M.cu, 'acometida', 'barrasMT');
+      box(root, .16, .095, .135, -.25, 2.52, z, PM[i], 'acometida', 'barrasMT');
+      A.vLEDs.push(cyl(root, .045, .045, .06, 12, -.25, 1.78, z, mat(0xf59e0b,{em:0xf59e0b,ei:.9}), ['acometida','medicion'], 'barrasMT'));
+      cable(root, [.42,2.52,z], [.75,2.52,z], .026, M.cu, 'acometida', 'barrasMT');
+    });
+
+    // 5.7 SBC 89-TR + Fusibles DIN 43625 + PAT 89-T2 (X=+1.35)
+    [-1.55,1.55].forEach(z => box(root, .14, 1.55, .14, 1.35, .775, z, M.steel, ['maniobra','protecciones'], 'sw89TR'));
+    box(root, 1.65, .12, 3.3, 1.42, 1.55, 0, M.steel, ['maniobra','protecciones'], 'sw89TR');
+    cyl(root, .045, .045, 3.2, 12, 2.08, 1.66, 0, M.pat, ['pat','maniobra'], 'sw89T2', 0, Math.PI/2);
+    PZ.forEach(z => {
+      insul(root, .75, 1.61, z, .82, .09, 5, M.epoxy, ['maniobra','protecciones'], 'sw89TR');
+      insul(root, 1.22, 1.61, z, .62, .085, 4, M.epoxy, 'protecciones', 'sw89TR');
+      insul(root, 1.80, 1.61, z, .62, .085, 4, M.epoxy, 'protecciones', 'sw89TR');
+      box(root, .22, .22, .16, .78, 2.53, z, M.dark, 'maniobra', 'sw89TR');
+      box(root, .12, .12, .12, .75, 2.48, z, M.cu, 'maniobra', 'sw89TR');
+      const pS = new THREE.Group(); pS.position.set(1.22, 2.28, z);
+      box(pS, .54, .065, .08, -.24, .105, 0, M.cu, 'maniobra', 'sw89TR').rotation.z = -.42;
+      box(pS, .12, .075, .09, -.44, .19, 0, M.sil, 'maniobra', 'sw89TR').rotation.z = -.42;
+      root.add(pS); A.b89TR.push(pS);
+      A.fuses.push(cyl(root, .068, .068, .52, 16, 1.51, 2.28, z, M.fuse, 'protecciones', 'sw89TR', Math.PI/2));
+      cyl(root, .075, .075, .09, 14, 1.26, 2.28, z, M.sil, 'protecciones', 'sw89TR', Math.PI/2);
+      cyl(root, .075, .075, .09, 14, 1.76, 2.28, z, M.sil, 'protecciones', 'sw89TR', Math.PI/2);
+      box(root, .12, .11, .12, 1.88, 2.28, z, M.pat, ['pat','maniobra'], 'sw89T2');
+      const st = cyl(root, .024, .024, .14, 10, 1.24, 2.28, z, mat(0xef4444,{em:0xef4444,ei:.5}), 'protecciones', 'sw89TR', Math.PI/2);
+      st.visible = false; A.strikers.push(st);
+      const p2 = new THREE.Group(); p2.position.set(2.08, 1.66, z); p2.rotation.z = PAT2_O;
+      box(p2, .075, .66, .075, 0, .33, 0, M.pat, ['pat','maniobra'], 'sw89T2');
+      box(p2, .085, .11, .085, 0, .62, 0, M.cu, ['pat','maniobra'], 'sw89T2');
+      box(p2, .082, .12, .082, 0, .33, 0, M.yel, ['pat','maniobra'], 'sw89T2');
+      root.add(p2); A.b89T2.push(p2);
+      cable(root, [1.8,2.28,z], [2.45,2.68,z*.62], .024, M.cu, ['acometida','transformador'], 'trafo');
+      cable(root, [2.45,2.68,z*.62], [3.15,2.68,z*.62], .024, M.cu, ['acometida','transformador'], 'trafo');
+    });
+
+    // 5.8 Transformador 630 kVA (X=+3.65)
+    box(root, 2.35, .12, 2.85, 3.65, .06, 0, M.dark, ['transformador','protecciones'], 'trafo');
+    box(root, 1.82, 1.72, 2.02, 3.65, 1.12, 0, M.trafo, 'transformador', 'trafo');
+    box(root, 1.92, .08, 2.12, 3.65, 2.01, 0, M.steel, 'transformador', 'trafo');
+    [-.65,.65].forEach(z => box(root, 1.6, .14, .14, 3.65, .18, z, M.dark, 'transformador', 'trafo'));
+    for (let i = -3; i <= 3; i++) [-1.2,1.2].forEach(z => box(root, .045, 1.48, .36, 3.65 + i*.21, 1.12, z, M.trafo, 'transformador', 'trafo'));
+    cyl(root, .34, .34, 1.65, 18, 3.85, 2.75, -.45, M.trafo, 'transformador', 'trafo', 0, Math.PI/2);
+    [-1,.1].forEach(z => box(root, .08, .62, .08, 3.85, 2.32, z, M.steel, 'transformador', 'trafo'));
+    cable(root, [3.65,2.04,-.25], [3.85,2.52,-.35], .045, M.steel, ['transformador','protecciones'], 'buchholz');
+    box(root, .26, .24, .26, 3.76, 2.3, -.3, mat(0xf59e0b,{m:.4,r:.3}), ['protecciones','transformador'], 'buchholz');
+    A.buch = cyl(root, .075, .075, .14, 12, 3.76, 2.3, -.15, mat(0x38bdf8,{tr:1,op:.75,em:0x0284c7,ei:.3}), ['protecciones','transformador'], 'buchholz', 0, Math.PI/2);
+    cyl(root, .06, .06, .28, 12, 3.85, 2.25, .45, mat(0x60a5fa,{tr:1,op:.7}), 'transformador', 'trafo');
+    cyl(root, .11, .11, .06, 16, 3.25, 1.72, 1.05, M.sil, ['transformador','protecciones'], 'trafo', 0, Math.PI/2);
+    PZ.forEach(z => { insul(root, 3.15, 2.04, z*.62, .62, .095, 5, M.porc, 'transformador', 'trafo'); cyl(root, .035, .035, .12, 10, 3.15, 2.68, z*.62, M.cu, 'transformador', 'trafo'); });
+    BTZ.forEach((z,i) => {
+      insul(root, 4.32, 2.04, z, .28, .065, 3, M.porc, ['transformador','bt'], 'trafo');
+      if (i < 3) {
+        cable(root, [4.32,2.34,z], [5.12,NH_Y[i],-.28], .038, BTM[i], ['bt','transformador'], 'tgbt');
+        cable(root, [5.12,NH_Y[i],-.28], [5.42,NH_Y[i],-.02], .036, BTM[i], 'bt', 'nh_q_0');
+      } else {
+        cable(root, [4.32,2.34,z], [5.35,0.44,-.22], .036, BTM[i], ['bt','transformador'], 'tgbt');
+      }
+    });
+
+    // 5.9 TGBT 400 V (X=5.20 a 7.65, abierto hacia +Z y -X) — 100% Seccionadores Portafusibles NH
+    box(root, 2.50, 2.35, .10, 6.42, 1.175, -.55, M.cab, 'bt', 'tgbt');
+    box(root, .10, 2.35, 1.25, 7.65, 1.175,  .05, M.cab, 'bt', 'tgbt');
+    box(root, 2.50, .10, 1.25, 6.42, 2.35,   .05, M.cab, 'bt', 'tgbt');
+    box(root, 2.50, .14, 1.25, 6.42, .07,    .05, M.dark, 'bt', 'tgbt');
+
+    // Barras Colectoras Horizontales Principales R, S, T
+    NH_Y.forEach((y, i) => {
+      box(root, 1.88, .085, .06, 6.56, y, -.26, PM[i], 'bt', 'tgbt');
+      cable(root, [5.68, y, -.02], [5.68, y, -.26], .030, PM[i], 'bt', 'tgbt');
+    });
+    box(root, 2.15, .075, .06, 6.42, 0.44, -.24, M.pN, 'bt', 'tgbt');
+    box(root, 2.15, .08,  .08, 6.42, 0.24, -.42, M.pat, ['pat','bt'], 'pat');
+    cable(root, [5.55, 0.44, -.24], [5.55, 0.24, -.42], .024, M.pat, ['pat','bt'], 'pat');
+
+    // 4 Seccionadores Portafusibles NH Tripolares (89-BT, Q1-NH, Q2-NH, Q3-NH)
+    state.nh.forEach((q, qi) => {
+      const xc = q.x, swId = `nh_q_${qi}`, wScale = q.isMain ? 1.12 : 1.0;
+      const bw = 0.44 * wScale;
+
+      box(root, bw, 1.28, .22, xc, 1.18, -.04, M.nhBody, ['bt','maniobra','protecciones'], swId);
+      [1.75, 1.37, 0.99, 0.61].forEach(by => box(root, bw, .024, .30, xc, by, .02, M.nhCover, ['bt','protecciones'], swId));
+      box(root, bw * .88, .08, .04, xc, 1.84, .06, mat(q.isMain ? 0xf59e0b : 0x0ea5e9, {em: q.isMain ? 0x92400e : 0x0369a1, ei: .35}), ['bt','maniobra'], swId);
+
+      NH_Y.forEach((y, pi) => {
+        const dx = 0.13 * wScale;
+        box(root, .055, .085, .13, xc - dx, y, .04, M.sil, ['bt','maniobra'], swId);
+        box(root, .055, .085, .13, xc + dx, y, .04, M.sil, ['bt','maniobra'], swId);
+        if (!q.isMain) {
+          cable(root, [xc - dx, y, -.26], [xc - dx, y, -.02], .024, PM[pi], 'bt', swId);
+          const outY = 0.42 - pi * 0.08;
+          cable(root, [xc + dx, y, -.02], [xc + dx, outY, -.08], .022, PM[pi], 'bt', swId);
+          cable(root, [xc + dx, outY, -.08], [8.35, outY, -.08 + (qi - 2) * 0.16], .024, PM[pi], 'bt', swId);
+        }
+      });
+
+      const pivot = new THREE.Group();
+      pivot.position.set(xc, 0.58, 0.14);
+      root.add(pivot);
+
+      box(pivot, .035, 1.22, .16, -bw/2 + .018, .61, .04, M.nhCover, ['bt','maniobra'], swId);
+      box(pivot, .035, 1.22, .16,  bw/2 - .018, .61, .04, M.nhCover, ['bt','maniobra'], swId);
+      box(pivot, bw,   .06,  .16,  0,           .03, .04, M.nhCover, ['bt','maniobra'], swId);
+      box(pivot, bw,   .11,  .18,  0,          1.19, .05, M.nhCover, ['bt','maniobra'], swId);
+      const visor = box(pivot, bw - .06, 1.08, .016, 0, .60, .125, M.visor, ['bt','maniobra'], swId);
+      visor.castShadow = false;
+      box(pivot, bw * .62, .05, .07, 0, 1.20, .16, M.dark, ['bt','maniobra'], swId);
+      const ind = box(pivot, .09, .05, .03, bw * .32, 1.15, .14, mat(0xef4444,{em:0xef4444,ei:.65}), ['bt','maniobra'], swId);
+
+      const fuseRefs = [];
+      NH_Y.forEach((y, pi) => {
+        const ly = y - 0.58, fId = `nh_q_${qi}_${pi}`, dx = 0.13 * wScale;
+        const emptyFrame = new THREE.Group(); emptyFrame.position.set(0, ly, .03);
+        box(emptyFrame, bw * .65, .13, .02, 0, 0, 0, mat(0x0f172a,{tr:1,op:.55}), ['bt','protecciones'], fId);
+        emptyFrame.visible = false;
+        pivot.add(emptyFrame);
+
+        const fGrp = new THREE.Group(); fGrp.position.set(0, ly, .04);
+        pivot.add(fGrp);
+
+        const body = box(fGrp, .18 * wScale, .135, .10, 0, 0, 0, M.fuse, ['bt','protecciones'], fId);
+        box(fGrp, .184 * wScale, .026, .104, 0, .050, 0, PM[pi], ['bt','protecciones'], fId);
+        box(fGrp, .018, .13, .092, -.098 * wScale, 0, 0, M.sil, ['bt','protecciones'], fId);
+        box(fGrp, .018, .13, .092,  .098 * wScale, 0, 0, M.sil, ['bt','protecciones'], fId);
+        box(fGrp, .018, .065, .16, -dx, 0, -.10, M.cu, ['bt','protecciones'], fId);
+        box(fGrp, .018, .065, .16,  dx, 0, -.10, M.cu, ['bt','protecciones'], fId);
+        box(fGrp, .022, .028, .035, -.098 * wScale,  .080, .02, M.sil, ['bt','protecciones'], fId);
+        box(fGrp, .022, .028, .035, -.098 * wScale, -.080, .02, M.sil, ['bt','protecciones'], fId);
+        box(fGrp, .022, .028, .035,  .098 * wScale,  .080, .02, M.sil, ['bt','protecciones'], fId);
+        box(fGrp, .022, .028, .035,  .098 * wScale, -.080, .02, M.sil, ['bt','protecciones'], fId);
+        const striker = box(fGrp, .034, .034, .048, 0, -.016, .042, mat(0x94a3b8,{em:0x000000,ei:0}), ['bt','protecciones'], fId);
+
+        const puller = new THREE.Group(); puller.visible = false;
+        box(puller, .07, .17, .12, 0, 0, .14, M.puller, 'maniobra', fId);
+        box(puller, .24 * wScale, .03, .06, 0,  .075, .07, M.dark, 'maniobra', fId);
+        box(puller, .24 * wScale, .03, .06, 0, -.075, .07, M.dark, 'maniobra', fId);
+        box(puller, .16, .20, .02, 0, 0, .10, M.yel, 'maniobra', fId);
+        fGrp.add(puller);
+
+        fuseRefs.push({ fGrp, body, striker, emptyFrame, puller, worldPos: new THREE.Vector3(xc, y, 0.22) });
+      });
+
+      A.nh.push({ pivot, ind, fuses: fuseRefs });
+    });
+
+    /* ==================== 6. PARTÍCULAS DE CORRIENTE, HUMO NH, VAT Y FX ==================== */
+    const currGrp = new THREE.Group(); root.add(currGrp);
+    const pGeo = new THREE.SphereGeometry(.062, 10, 10), pGeoNH = new THREE.SphereGeometry(.044, 8, 8), parts = [];
+    const addPath = (key, paths, n, col, small = false) => paths.forEach(pts => {
+      const curve = new THREE.CatmullRomCurve3(pts.map(v => new THREE.Vector3(...v)), false, 'catmullrom', .08);
+      for (let i = 0; i < n; i++) {
+        const m = new THREE.Mesh(small ? pGeoNH : pGeo, new THREE.MeshBasicMaterial({ color: col }));
+        currGrp.add(m); parts.push({ key, curve, t: i / n, m, col });
+      }
+    });
+    addPath('s1', PZ.map(z => [[-11.2,4.42,z],[-7.2,3.95,z],[-6,2.55,z],[-4.95,2.55,z]]), 7, 0xfbbf24);
+    addPath('s2', PZ.map(z => [[-4.95,2.52,z],[-4.1,2.52,z],[-3.1,2.52,z],[-1.75,2.52,z]]), 5, 0xfbbf24);
+    addPath('s3', PZ.map(z => [[-1.25,2.52,z],[-.25,2.52,z],[.75,2.52,z]]), 4, 0xfbbf24);
+    addPath('s4', PZ.map(z => [[.75,2.45,z],[1.8,2.28,z],[2.45,2.68,z*.62],[3.15,2.68,z*.62]]), 5, 0xfbbf24);
+
+    NH_Y.forEach((y, pi) => {
+      addPath(`nh_0_${pi}`, [[[4.32,2.34,BTZ[pi]],[5.12,y,-.28],[5.55,y,.08],[5.68,y,-.26],[7.35,y,-.26]]], 6, 0x2dd4bf, true);
+    });
+    state.nh.forEach((q, qi) => {
+      if (q.isMain) return;
+      NH_Y.forEach((y, pi) => {
+        const outY = 0.42 - pi * 0.08;
+        addPath(`nh_${qi}_${pi}`, [[[q.x - .13, y, -.26],[q.x, y, .10],[q.x + .13, y, -.02],[q.x + .13, outY, -.08],[8.35, outY, -.08 + (qi - 2) * 0.16]]], 4, 0x2dd4bf, true);
+      });
+    });
+    addPath('patRet', [[[-.25,2.52,-1.25],[-.25,0,-1.65],[0,PAT_Y,-1.75],[-2.5,PAT_Y,-3.5],[-2.5,PAT_Y-1.9,-3.5]],[[-.25,0,-1.65],[0,PAT_Y,0],[2.5,PAT_Y,3.5],[2.5,PAT_Y-1.9,3.5]]], 8, 0x4ade80);
+    addPath('zno', PZ.map((z,i) => [[-6,2.55,z],[-6,1.35,z],[-6,PAT_Y,i===0?-1.75:i===1?0:1.75],[-7.5,PAT_Y,i<2?-3.5:3.5],[-7.5,PAT_Y-1.8,i<2?-3.5:3.5]]), 7, 0x60a5fa);
+    addPath('pd1', [[[-4.02,2.48,0],[-3.82,1.74,0],[-3.82,PAT_Y,0],[-2.5,PAT_Y,-3.5],[-2.5,PAT_Y-1.7,-3.5]],[[-4.02,2.48,1.25],[-3.82,1.74,1.25],[-3.82,1.74,0],[-3.82,PAT_Y,0],[-2.5,PAT_Y,3.5],[-2.5,PAT_Y-1.7,3.5]]], 6, 0x4ade80);
+    addPath('pd2', [[[1.88,2.28,0],[2.08,1.66,0],[2.08,PAT_Y,0],[2.5,PAT_Y,-3.5],[2.5,PAT_Y-1.7,-3.5]],[[1.88,2.28,1.25],[2.08,1.66,1.25],[2.08,1.66,0],[2.08,PAT_Y,0],[2.5,PAT_Y,3.5],[2.5,PAT_Y-1.7,3.5]]], 6, 0x4ade80);
+
+    // Partículas de humo ascendente para fusibles NH quemados
+    const smokeGeo = new THREE.SphereGeometry(.055, 8, 8);
+    const smokes = Array.from({length: 28}, () => {
+      const m = new THREE.Mesh(smokeGeo, new THREE.MeshBasicMaterial({ color: 0x94a3b8, transparent: true, opacity: 0 }));
+      m.visible = false; m.userData = { life: 0, max: 1, v: new THREE.Vector3() }; root.add(m); return m;
+    });
+    function emitSmoke(pos) {
+      const s = smokes.find(x => !x.visible);
+      if (!s) return;
+      s.position.copy(pos).add(new THREE.Vector3(-.08 + (Math.random()-.5)*.06, (Math.random()-.5)*.04, (Math.random()-.5)*.06));
+      s.userData.life = 0; s.userData.max = 1.0 + Math.random() * .8;
+      s.userData.v.set(-.12 - Math.random()*.12, .38 + Math.random()*.28, (Math.random()-.5)*.12);
+      s.scale.setScalar(.6); s.material.opacity = .55; s.visible = true;
+    }
+
+    // Pértiga VAT 3D
+    const vat = new THREE.Group(); vat.rotation.x = .52; vat.visible = false;
+    const vs = new THREE.Mesh(new THREE.CylinderGeometry(.028,.032,2.4,10), mat(0xf97316,{r:.35,em:0x9a3412,ei:.25})); vs.position.y = -1.2;
+    const vh = new THREE.Mesh(new THREE.CylinderGeometry(.055,.045,.26,12), mat(0x1e293b,{m:.5,r:.3})); vh.position.y = -.05;
+    A.vatLED = new THREE.Mesh(new THREE.SphereGeometry(.095,14,14), new THREE.MeshBasicMaterial({color:0x22c55e})); A.vatLED.position.y = .1;
+    vat.add(vs, vh, A.vatLED); root.add(vat); A.vat = vat;
+
+    // FX de fallas y beacons de secuencia
+    const arcCore = new THREE.Mesh(new THREE.SphereGeometry(.24,14,14), new THREE.MeshBasicMaterial({color:0xffffff}));
+    const arcHalo = new THREE.Mesh(new THREE.SphereGeometry(.48,14,14), new THREE.MeshBasicMaterial({color:0xf97316,transparent:true,opacity:.45}));
+    const boltGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-6,9.5,0), new THREE.Vector3(-6,2.6,0)]);
+    const bolt = new THREE.Line(boltGeo, new THREE.LineBasicMaterial({color:0xbae6fd}));
+    arcCore.visible = arcHalo.visible = bolt.visible = false; root.add(arcCore, arcHalo, bolt);
+    const sparks = Array.from({length:18}, () => {
+      const s = new THREE.Mesh(new THREE.BoxGeometry(.05,.05,.18), new THREE.MeshBasicMaterial({color:0xfef08a}));
+      s.visible = false; s.userData.v = new THREE.Vector3(); root.add(s); return s;
+    });
+    const spawnSparks = o => sparks.forEach(s => { s.position.copy(o); s.userData.v.set((Math.random()-.5)*5.5, Math.random()*4.2+1, (Math.random()-.5)*5.5); s.visible = true; });
+    const beacons = [0,1].map(() => {
+      const g = new THREE.Group(); g.visible = false;
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(.68,.045,12,32), new THREE.MeshBasicMaterial({color:0x38bdf8,transparent:true,opacity:.9})); ring.rotation.x = Math.PI/2;
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(.18,.42,12), new THREE.MeshBasicMaterial({color:0x38bdf8,transparent:true,opacity:.95})); cone.rotation.x = Math.PI; cone.position.y = .72;
+      g.add(ring, cone); root.add(g); return { g, ring, cone };
+    });
+
+    // Etiquetas 3D
+    const LABELS = [
+      ['portico','Acometida 13,2 kV',[-7.2,4.95,0],'#fbbf24'], ['zno','Descargadores ZnO',[-6,2.75,1.35],'#f43f5e'],
+      ['sw89L','89-L + 89-T1',[-4.5,2.95,0],'#22d3ee'], ['titv','TI / TV',[-3,2.8,-1.1],'#a78bfa'],
+      ['relay','Relé 50/51/50N',[-2.4,1.85,2.85],'#a78bfa'], ['sw52MT','52-MT (Vacío)',[-1.5,2.95,0],'#38bdf8'],
+      ['sw89TR','89-TR + DIN 50A',[1.35,2.85,0],'#fb923c'], ['trafo','Trafo 630 kVA',[3.65,3.25,.4],'#60a5fa'],
+      ['buchholz','Relé Buchholz',[3.76,2.58,-.9],'#facc15'], ['nh_q_0','89-BT · Gral. NH 1000A',[5.55,2.52,.15],'#f59e0b'],
+      ['nh_all','Salidas NH (Q1-Q3)',[6.74,2.52,.15],'#2dd4bf'],
+      ['pat','⏚ Malla PAT + BCPT',[0,.72,3.65],'#4ade80']
+    ].map(([id,txt,p,col]) => {
+      const el = document.createElement('div'); el.className = 'label-3d'; el.innerHTML = `<span class="dot" style="background:${col}"></span>${txt}`;
+      el.onclick = () => { inspect(id); WinMgr.reveal('win-insp'); Sound.beep(); };
+      $('labels-layer').appendChild(el); return { pos: new THREE.Vector3(...p), el };
+    });
+
+    /* ==================== 7. SOLVER ELÉCTRICO Y SCADA ==================== */
+    function solve() {
+      const n = state.nodes;
+      n.ac = true;
+      n.p89L = state.sw89L && !state.sw89T1;
+      n.busMT = n.p89L && state.sw52MT;
+      n.trP = n.busMT && state.sw89TR && !state.fusesBlown && !state.sw89T2;
+      n.trS = n.trP;
+
+      const qMain = state.nh[0];
+      n.busBTPhase = [0,1,2].map(p => n.trS && qMain.closed && !qMain.fuses[p].blown && !qMain.fuses[p].removed);
+      n.busBT = n.busBTPhase.some(Boolean);
+
+      let totalBT = 0;
+      n.feederPhase = [n.busBTPhase];
+      n.feederA = [0];
+      for (let qi = 1; qi < state.nh.length; qi++) {
+        const q = state.nh[qi];
+        let qA = 0;
+        const phs = [0,1,2].map(p => {
+          const ok = n.busBTPhase[p] && q.closed && !q.fuses[p].blown && !q.fuses[p].removed;
+          if (ok) qA += q.nomA / 3;
+          return ok;
+        });
+        n.feederPhase[qi] = phs;
+        n.feederA[qi] = Math.round(qA);
+        totalBT += qA;
+      }
+      n.ibt = Math.round(totalBT);
+      n.load = n.ibt > 0;
+      n.mag = n.trP && !n.load;
+
+      updateSCADA();
+      $$('.sw-btn').forEach(b => {
+        const k = b.dataset.sw, on = state[k], isP = k === 'sw89T1' || k === 'sw89T2';
+        b.textContent = on ? (isP ? 'A TIERRA' : 'CERRADO (I)') : 'ABIERTO (O)';
+        b.className = `sw-btn px-2.5 py-1 rounded-md text-[11px] font-bold mono shrink-0 ${on ? (isP ? 'bg-emerald-500/30 border border-emerald-400 text-emerald-200' : 'bg-rose-500/30 border border-rose-400 text-rose-100') : 'bg-slate-800 border border-slate-600 text-slate-300'}`;
+      });
+      renderNHPanel();
+    }
+
+    function updateSCADA() {
+      const n = state.nodes, f = state.fault && !state.fault.cleared;
+      let ibt = n.ibt || 0;
+      let imt = n.load ? +(ibt * 0.4 / 13.2).toFixed(1) : (n.mag ? .6 : 0);
+      if (f && state.fault.type === 'cc_bt') { imt = 560; ibt = 18500; }
+      else if (f && state.fault.type.startsWith('cc_q')) { imt = 240; ibt = 7800; }
+      else if (f && (state.fault.type === 'cc_trafo_mt' || state.fault.type === 'earth_mt')) { imt = 8200; ibt = 0; }
+      $('sc-vmt').textContent = (n.busMT ? 13.2 : 0).toFixed(2) + ' kV';
+      $('sc-imt').textContent = imt >= 1000 ? (imt/1000).toFixed(1) + ' kA' : imt.toFixed(1) + ' A';
+      $('sc-vbt').textContent = (n.trS ? 400 : 0) + ' V';
+      $('sc-ibt').textContent = ibt >= 1000 ? (ibt/1000).toFixed(1) + ' kA' : ibt + ' A';
+
+      const anyNHBlown = state.nh.some(q => q.fuses.some(x => x.blown));
+      const st = f ? ['bg-rose-500 pulse-fast','text-rose-400','FALLA EN CURSO']
+        : (state.fusesBlown || state.buchholzTripped || state.relay50NTripped) ? ['bg-amber-400 pulse-fast','text-amber-300','PROTECCIÓN ACTUADA']
+        : anyNHBlown ? ['bg-amber-400 pulse-fast','text-amber-300','FUSIBLE NH QUEMADO']
+        : (state.sw89T1 && state.sw89T2 && !state.sw89L && !state.sw89TR) ? ['bg-emerald-400','text-emerald-300','ZONA SEGURA (PAT)']
+        : n.load ? ['bg-emerald-400','text-emerald-300','SERVICIO NORMAL']
+        : n.mag ? ['bg-sky-400','text-sky-300','TRAFO EN VACÍO']
+        : ['bg-slate-400','text-slate-300','DESENERGIZADA'];
+      $('sc-dot').className = 'w-2.5 h-2.5 rounded-full ' + st[0];
+      $('sc-txt').className = 'font-bold text-[11px] ' + st[1]; $('sc-txt').textContent = st[2];
+
+      const fs = $('fuse-sub');
+      fs.textContent = state.fusesBlown ? '⚠ FUSIBLES FUNDIDOS (Reponer)' : 'IEC 60282-1 · 50 A · OK';
+      fs.className = state.fusesBlown ? 'text-[10px] text-rose-400 font-bold truncate' : 'text-[10px] text-slate-400 truncate';
+
+      A.vLEDs.forEach(l => { l.material.emissiveIntensity = n.busMT ? 1.1 : .05; l.material.color.setHex(n.busMT ? 0xf59e0b : 0x334155); });
+      const c52 = state.sw52MT ? 0xef4444 : 0x22c55e; A.flag52.material.color.setHex(c52); A.flag52.material.emissive.setHex(c52);
+      const cRl = (state.relay50NTripped || state.buchholzTripped) ? 0xef4444 : 0x22c55e; A.relayLED.material.color.setHex(cRl); A.relayLED.material.emissive.setHex(cRl);
+      A.strikers.forEach(s => s.visible = state.fusesBlown);
+      A.fuses.forEach(m => {
+        if (state.fusesBlown) { m.material.color.setHex(0x7f1d1d); m.material.emissive.setHex(0xef4444); m.material.emissiveIntensity = .5; }
+        else if (state.cat === 'all') { m.material.color.copy(m.userData.oc); m.material.emissive.setHex(0); m.material.emissiveIntensity = 0; }
+      });
+
+      state.nh.forEach((q, qi) => {
+        const ref = A.nh[qi];
+        const cNH = q.closed ? 0xef4444 : 0x22c55e;
+        ref.ind.material.color.setHex(cNH); ref.ind.material.emissive.setHex(cNH);
+        q.fuses.forEach((fu, pi) => {
+          const fr = ref.fuses[pi];
+          fr.emptyFrame.visible = fu.removed;
+          if (fu.blown) {
+            fr.body.material.color.setHex(0x261613);
+            fr.body.material.emissive.setHex(0x991b1b);
+            fr.body.material.emissiveIntensity = .26;
+            fr.striker.position.z = 0.072;
+            fr.striker.material.color.setHex(0xef4444);
+            fr.striker.material.emissive.setHex(0xff2222);
+            fr.striker.material.emissiveIntensity = 1.25;
+          } else {
+            if (state.cat === 'all') {
+              fr.body.material.color.copy(fr.body.userData.oc);
+              fr.body.material.emissive.setHex(0);
+              fr.body.material.emissiveIntensity = 0;
+            }
+            fr.striker.position.z = 0.042;
+            fr.striker.material.color.setHex(0x94a3b8);
+            fr.striker.material.emissive.setHex(0);
+            fr.striker.material.emissiveIntensity = 0;
+          }
+        });
+      });
+
+      if (typeof Unifilar !== 'undefined') Unifilar.sync();
+    }
+
+    /* ==================== 8. MANIOBRAS, NH, ENCLAVAMIENTOS Y FALLAS ==================== */
+    function toggleSw(k) {
+      const v = !state[k], lk = state.interlocks;
+      const block = msg => { toast(msg, 'warn'); Sound.beep(true); return false; };
+      if (k === 'sw89L' && v && state.sw89T1) return lk ? block('🔒 Abra PAT 89-T1 antes de cerrar 89-L.') : (state.sw89L = true, solve(), triggerFault('bad_pat_close'), true);
+      if (k === 'sw89L' && !v && state.sw52MT && (state.nodes.load || state.nodes.mag)) return lk ? block('🔒 Abra 52-MT primero. 89-L no corta carga.') : (state.sw89L = false, solve(), triggerFault('open_under_load'), true);
+      if (k === 'sw89T1' && v && state.sw89L) return lk ? block('🔒 Abra 89-L antes de cerrar PAT 89-T1.') : (state.sw89T1 = true, solve(), triggerFault('bad_pat_close'), true);
+      if (k === 'sw89TR' && v && state.sw89T2) return lk ? block('🔒 Abra PAT 89-T2 antes de cerrar 89-TR.') : (state.sw89TR = true, solve(), triggerFault('cc_trafo_mt'), true);
+      if (k === 'sw89TR' && v && state.fusesBlown) return block('⚠ Fusibles DIN fundidos: presione Reset antes de cerrar 89-TR.');
+      if (k === 'sw89T2' && v && state.sw89TR) return lk ? block('🔒 Abra 89-TR antes de cerrar PAT 89-T2.') : (state.sw89T2 = true, solve(), triggerFault('cc_trafo_mt'), true);
+      if (k === 'sw52MT' && v && (state.buchholzTripped || state.relay50NTripped)) return block('⚠ Bloqueado por Relé: presione Reset tras verificar la falla.');
+
+      state[k] = v;
+      const now = performance.now();
+      if (k === 'sw89T1' && v) state.patD1 = now + 1900;
+      if (k === 'sw89T2' && v) state.patD2 = now + 1900;
+      if (k === 'sw52MT' && !v) state.arc52 = now + 360;
+      Sound.sw(k === 'sw52MT');
+      logSOE(`Maniobra ${k.replace('sw','')} -> ${v ? 'CERRADO' : 'ABIERTO'}`, 'ok');
+      solve();
+      if (Seq.active && Seq.auto) Seq.setAuto(false);
+      return true;
+    }
+
+    function toggleNHSwitch(qi) {
+      const q = state.nh[qi];
+      q.closed = !q.closed;
+      Sound.sw(q.isMain);
+      if (q.closed) {
+        const missing = q.fuses.filter(f => f.removed || f.blown).length;
+        if (missing > 0 && missing < 3) {
+          logSOE(`⚠ ${q.id} CERRADO con ${missing} fase(s) abierta(s).`, 'warn');
+          toast(`⚠ ${q.id} cerrado con fusible(s) faltante(s) o quemado(s).`, 'warn');
+        } else {
+          logSOE(`Maniobra ${q.id} -> CERRADO (I)`, 'ok');
+        }
+      } else {
+        logSOE(`Maniobra ${q.id} -> ABIERTO (O · Corte visible)`, 'ok');
+      }
+      solve();
+    }
+
+    function toggleNHFuse(qi, pi) {
+      const q = state.nh[qi], f = q.fuses[pi], ph = PHASE_NAMES[pi];
+      if (q.closed) {
+        if (state.interlocks) {
+          toast(`🔒 Abra primero el seccionador portafusibles ${q.id} antes de extraer el fusible NH.`, 'warn');
+          Sound.beep(true);
+          return;
+        } else if (state.nodes.trS && !f.blown && !f.removed) {
+          const pos = A.nh[qi].fuses[pi].worldPos.clone();
+          spawnSparks(pos); Sound.arc(.85);
+          logSOE(`🔥 PELIGRO: Extracción bajo carga de ${q.id}-${ph} -> ¡ARCO ELÉCTRICO BT!`, 'fault');
+          toast(`🔥 ¡ARCO ELÉCTRICO BT! Nunca extraer fusibles NH bajo carga.`, 'error');
+          state.fault = { type: 'nh_arc_load', start: performance.now(), dur: 900, cleared: false, pos };
+          setTimeout(() => { if (state.fault && state.fault.type === 'nh_arc_load') { state.fault.cleared = true; solve(); } }, 750);
+        }
+      }
+
+      if (!f.removed) {
+        f.removed = true; f.blown = false; f.targetAnim = 1;
+        Sound.beep();
+        logSOE(`🔧 Fusible ${q.id}-${ph} EXTRAÍDO con manija NH.`, 'info');
+        toast(`🔧 Fusible ${q.id}-${ph} extraído. Hacé clic nuevamente para instalar uno nuevo.`, 'info');
+      } else {
+        f.removed = false; f.blown = false; f.targetAnim = 0;
+        Sound.sw(false);
+        logSOE(`✔ Fusible ${q.id}-${ph} (${q.rating}) NUEVO instalado.`, 'ok');
+        toast(`✔ Fusible NH ${q.id}-${ph} nuevo instalado.`, 'success');
+      }
+      solve();
+    }
+
+    function replaceAllNH(qi) {
+      const q = state.nh[qi];
+      if (q.closed) return toast(`🔒 Abra primero ${q.id} para reponer fusibles.`, 'warn');
+      q.fuses.forEach(f => { f.blown = false; f.removed = false; f.smokeEnd = 0; f.targetAnim = 0; });
+      Sound.sw(false);
+      logSOE(`✔ Fusibles NH de ${q.id} repuestos a estado OK.`, 'ok');
+      toast(`✔ Fusibles de ${q.id} repuestos nuevos.`, 'success');
+      solve();
+    }
+
+    function resetFaults(silent = false) {
+      state.fusesBlown = state.buchholzTripped = state.relay50NTripped = false;
+      state.fault = null; arcCore.visible = arcHalo.visible = bolt.visible = false; faultLight.intensity = 0;
+      sparks.forEach(s => s.visible = false);
+      smokes.forEach(s => s.visible = false);
+      A.buch.material.color.setHex(0x38bdf8); A.buch.material.emissive.setHex(0x0284c7);
+      state.nh.forEach(q => q.fuses.forEach(f => { f.blown = false; f.removed = false; f.smokeEnd = 0; f.targetAnim = 0; }));
+      solve();
+      if (!silent) { Sound.beep(); logSOE('Protecciones repuestas, fusibles DIN y NH nuevos instalados.', 'ok'); toast('🔄 Fallas restablecidas y fusibles DIN / NH nuevos.', 'success'); }
+    }
+
+    function triggerFault(type) {
+      const n = state.nodes, now = performance.now();
+      const setF = (pos, dur, delay, fn, extra = {}) => {
+        state.fault = { type, start: now, dur, cleared: false, pos: new THREE.Vector3(...pos), ...extra };
+        solve();
+        setTimeout(() => { if (state.fault && state.fault.type === type) { state.fault.cleared = true; fn(); solve(); } }, delay);
+      };
+
+      if (type === 'cc_bt' || type === 'cc_q1_r' || type === 'cc_q2_st' || type === 'cc_q3_rst') {
+        const cfg = {
+          cc_bt:     { qi: 0, phs: [0,1,2], title: 'CC 3φ en Barras BT (18,5 kA)', msg: '⚡ Cortocircuito Barras BT (18,5 kA) — Fundiendo 3 fusibles NH generales 89-BT!' },
+          cc_q1_r:   { qi: 1, phs: [0],     title: 'CC 1φ Fase R en Salida Q1-NH', msg: '⚡ CC Fase R en Q1-NH — Fundiendo fusible NH Q1-R!' },
+          cc_q2_st:  { qi: 2, phs: [1, 2],  title: 'CC 2φ Fases S-T en Salida Q2-NH', msg: '⚡ CC Bifásico S-T en Q2-NH — Fundiendo NH Q2-S y Q2-T!' },
+          cc_q3_rst: { qi: 3, phs: [0,1,2], title: 'CC 3φ en Salida Q3-NH', msg: '⚡ CC Trifásico en Q3-NH — Fusión limitadora 3 NH de Q3!' }
+        }[type];
+        const q = state.nh[cfg.qi];
+        const activeTarget = cfg.phs.filter(pi => n.feederPhase && n.feederPhase[cfg.qi][pi]);
+        if (!activeTarget.length) return toast(`ℹ ${q.id} debe estar energizado y con fusible(s) sano(s) para simular esta falla.`, 'warn');
+        camCtrl.preset('nh');
+        const pMid = A.nh[cfg.qi].fuses[activeTarget[0]].worldPos.clone();
+        spawnSparks(pMid); Sound.arc(.85);
+        logSOE(`⚡ FALLA BT: ${cfg.title}`, 'fault'); toast(cfg.msg, 'error');
+        setF([pMid.x, pMid.y, pMid.z], 1250, 850, () => {
+          const endSmoke = performance.now() + 5500;
+          activeTarget.forEach(pi => { q.fuses[pi].blown = true; q.fuses[pi].smokeEnd = endSmoke; });
+          Sound.sw(q.isMain);
+          const phNames = activeTarget.map(i => PHASE_NAMES[i]).join(', ');
+          if (q.isMain) {
+            logSOE(`✔ DESPEJE (<10 ms): Fusibles generales 89-BT [${phNames}] fundidos. MT intacta.`, 'ok');
+            toast(`✔ Despeje por 89-BT: 3 fusibles NH generales quemados. MT intacta.`, 'warn');
+          } else {
+            logSOE(`✔ DESPEJE SELECTIVO (<5 ms): Fusible(s) ${q.id} [${phNames}] fundido(s). 89-BT intacto.`, 'ok');
+            toast(`✔ Selectividad OK: fundió ${q.id} [${phNames}]. 89-BT y demás salidas en servicio.`, 'success');
+          }
+        }, { nhQi: cfg.qi, nhPhs: activeTarget });
+      } else if (type === 'cc_trafo_mt') {
+        if (!n.trP && !state.sw89TR) return toast('ℹ Energizá hasta el primario del trafo para esta falla.');
+        spawnSparks(new THREE.Vector3(3.15,2.55,0)); Sound.arc(.75);
+        logSOE('💥 FALLA: CC primario 13,2 kV Trafo (8,2 kA)', 'fault'); toast('💥 Falla Primario Trafo — Fusión DIN 50 A + percutor!', 'error');
+        setF([3.15,2.55,0], 1500, 900, () => { state.fusesBlown = true; state.sw89TR = false; Sound.sw(true); logSOE('✔ DESPEJE (<10 ms): Fusibles DIN fundidos -> 89-TR abierto.', 'ok'); });
+      } else if (type === 'earth_mt') {
+        if (!n.busMT) return toast('ℹ Energizá barras 13,2 kV para simular falla a tierra.');
+        setXray(true); spawnSparks(new THREE.Vector3(-.25,2.25,-1.25)); Sound.arc(.95);
+        logSOE('🌍 FALLA: Fase R a Tierra MT (Retorno PAT)', 'fault'); toast('🌍 Falla a Tierra MT — Retorno PAT -> Relé 50N dispara 52-MT!', 'error');
+        setF([-.25,2.25,-1.25], 1800, 1250, () => { state.sw52MT = false; state.relay50NTripped = true; Sound.sw(true); logSOE('✔ DESPEJE (80 ms): Relé 50N abrió 52-MT.', 'ok'); });
+      } else if (type === 'buchholz') {
+        if (!n.trP) return toast('ℹ El transformador debe estar energizado para Buchholz.');
+        Sound.beep(true); A.buch.material.color.setHex(0xef4444); A.buch.material.emissive.setHex(0xef4444);
+        logSOE('🫧 ALARMA BUCHHOLZ: Gases / sobrepresión interna', 'warn'); toast('🫧 Buchholz (63) ordena disparo a 52-MT!', 'warn');
+        setF([3.76,2.3,-.3], 1900, 1250, () => { state.sw52MT = false; state.buchholzTripped = true; Sound.sw(true); logSOE('✔ DESPEJE: Disparo 52-MT por Buchholz (63).', 'ok'); });
+      } else if (type === 'lightning') {
+        setXray(true);
+        const pts = Array.from({length:11}, (_,i) => new THREE.Vector3(THREE.MathUtils.lerp(-7.5,-6,i/10)+(i&&i<10?(Math.random()-.5)*.9:0), THREE.MathUtils.lerp(9.8,2.6,i/10), i&&i<10?(Math.random()-.5)*1.1:0));
+        boltGeo.setFromPoints(pts); bolt.visible = true; Sound.arc(.6);
+        logSOE('🌩️ SOBRETENSIÓN: Rayo en acometida 13,2 kV', 'warn'); toast('🌩️ Descargadores ZnO drenan impulso a PAT sin cortar servicio!', 'info');
+        setF([-6,2.55,0], 1500, 1150, () => { bolt.visible = false; logSOE('✔ PROTEGIDO: ZnO drenaron impulso. SET en servicio.', 'ok'); });
+      } else if (type === 'open_under_load') {
+        spawnSparks(new THREE.Vector3(-4.5,2.55,0)); Sound.arc(1.1);
+        logSOE('🔥 PELIGRO: Apertura 89-L bajo carga -> ¡ARCO!', 'fault'); toast('🔥 ¡ARCO EN 89-L! No abrir seccionadores bajo carga.', 'error');
+        setF([-4.5,2.55,0], 1600, 1300, () => { state.sw52MT = false; Sound.sw(true); logSOE('✔ Respaldo: Relé abrió 52-MT.', 'warn'); });
+      } else if (type === 'bad_pat_close') {
+        setXray(true); spawnSparks(new THREE.Vector3(-4.1,2.45,0)); Sound.arc(1.1);
+        logSOE('💥 PELIGRO: Cierre PAT 89-T1 con línea energizada!', 'fault'); toast('💥 ¡CORTOCIRCUITO FRANCO A TIERRA! Enclavamiento violado.', 'error');
+        setF([-4.1,2.45,0], 1500, 1250, () => { state.sw89L = state.sw52MT = false; Sound.sw(true); logSOE('✔ Despeje por cabecera de distribuidora.', 'warn'); });
+      }
+    }
+
+    /* ==================== 9. SECUENCIAS GUIADAS (AUTO LENTO / MANUAL) ==================== */
+    const SEQS = {
+      deenergize: {
+        id: 'deenergize', badge: 'DESENERGIZACIÓN · 5 REGLAS', bCls: 'bg-amber-500/25 text-amber-200 border border-amber-400/40', hex: 0xf59e0b, css: '#f59e0b',
+        steps: [
+          { tag:'89-BT / NH', t:'1. Apertura de seccionadores NH en TGBT', d:'Se abren las salidas Q1..Q3 y el seccionador general 89-BT llevando la carga de 909 A a 0 A antes de maniobrar MT.', cam:[[6.42,1.18,0.55],3.6,1.38,0.06], c:[[[6.42,1.98,0.2],'PASO 1 · TGBT NH','Abriendo Q1-Q3 y General 89-BT (0 A)']], nhAll:false, heavy:1, log:'[1/6] Seccionadores NH (Q1-Q3 y 89-BT) ABIERTOS' },
+          { tag:'52-MT', t:'2. Corte efectivo en MT (52-MT)', d:'1ª Regla de Oro: se abre 52-MT interrumpiendo la corriente de vacío dentro de las botellas.', cam:[[-1.5,1.8,0],6.2,1.22,.22], c:[[[-1.5,2.75,0],'PASO 2 · 52-MT','Abriendo botellas de vacío (0 kV barras)']], set:{sw52MT:false}, heavy:1, flash:1, log:'[2/6] 1ª Regla: 52-MT ABIERTO' },
+          { tag:'89-TR', t:'3. Seccionamiento del trafo (89-TR)', d:'Se abre 89-TR junto a los fusibles DIN 43625 logrando corte visible al primario.', cam:[[1.3,2.1,0],5.6,1.22,.22], c:[[[1.25,2.75,0],'PASO 3 · 89-TR','Corte visible aguas arriba del trafo']], set:{sw89TR:false}, log:'[3/6] 89-TR ABIERTO' },
+          { tag:'89-L',  t:'4. Corte visible de línea y bloqueo (89-L)', d:'1ª y 2ª Regla: sin corriente se abre 89-L y se bloquea el mando contra cierres intempestivos.', cam:[[-4.45,2.25,0],5.8,1.22,.2], c:[[[-4.5,2.95,0],'PASO 4 · 89-L','Corte visible sin carga + bloqueo']], set:{sw89L:false}, log:'[4/6] 1ª y 2ª Regla: 89-L ABIERTO y bloqueado' },
+          { tag:'VAT · 0 kV', t:'5. Verificación ausencia de tensión (3ª Regla)', d:'La pértiga detectora comprueba 0,00 kV en fases R-S-T antes de cerrar puesta a tierra.', cam:[[-.25,2.2,.2],6.4,1.18,.26], c:[[[-.25,2.8,0],'PASO 5 · 3ª REGLA','Pértiga VAT verificando 0,00 kV R-S-T']], vat:1, log:'[5/6] 3ª Regla: VAT OK (0,00 kV)' },
+          { tag:'89-T1 / T2', t:'6. Puesta a tierra y en cortocircuito (4ª y 5ª)', d:'Se cierran 89-T1 y 89-T2 drenando cargas residuales a la malla PAT. Queda la Zona Segura.', cam:[[-.9,1.55,0],10.6,1.16,.14], c:[[[-3.82,2.65,0],'PASO 6 · 89-T1','Cierre PAT Entrada -> malla'],[[2.08,2.5,0],'PASO 6 · 89-T2','Cierre PAT Trafo · ZONA SEGURA']], set:{sw89T1:true,sw89T2:true}, pat:1, xray:true, log:'[6/6] 4ª y 5ª Regla: PAT CERRADAS — ZONA SEGURA' }
+        ]
+      },
+      energize: {
+        id: 'energize', badge: 'ENERGIZACIÓN SEGURA', bCls: 'bg-emerald-500/25 text-emerald-200 border border-emerald-400/40', hex: 0x10b981, css: '#10b981',
+        steps: [
+          { tag:'CHEQUEO', t:'1. Retiro de personal y protecciones OK', d:'Se verifica zona despejada, relé 50/51/50N, Buchholz y fusibles DIN / NH íntegros.', cam:[[-2.2,1.4,2],6.2,1.24,.18], c:[[[-2.4,1.95,2.85],'PASO 1 · RELÉ OK','Protecciones y fusibles OK']], reset:1, log:'[1/6] Chequeo previo OK' },
+          { tag:'89-T1 / T2', t:'2. Retiro de Puesta a Tierra', d:'Se abren 89-T1 y 89-T2 liberando los enclavamientos mecánicos de 89-L y 89-TR.', cam:[[-.9,1.55,0],10.6,1.16,.14], c:[[[-3.82,2.65,0],'PASO 2 · 89-T1','Abriendo PAT Entrada'],[[2.08,2.5,0],'PASO 2 · 89-T2','Abriendo PAT Trafo']], set:{sw89T1:false,sw89T2:false}, xray:false, log:'[2/6] PAT 89-T1 y 89-T2 ABIERTAS' },
+          { tag:'89-L', t:'3. Cierre sin carga de 89-L', d:'Con 52-MT abierto (0 A), se cierra 89-L aplicando 13,2 kV hasta la entrada del interruptor.', cam:[[-4.45,2.25,0],5.8,1.22,.2], c:[[[-4.5,2.95,0],'PASO 3 · 89-L','Cierre sin carga (13,2 kV hasta 52-MT)']], set:{sw89L:true}, log:'[3/6] 89-L CERRADO sin carga' },
+          { tag:'89-TR', t:'4. Cierre de 89-TR + fusibles DIN', d:'Se cierra 89-TR conectando los fusibles DIN 50 A en serie con el primario del trafo.', cam:[[1.3,2.1,0],5.6,1.22,.22], c:[[[1.25,2.75,0],'PASO 4 · 89-TR','SBC + DIN 50 A cerrados']], set:{sw89TR:true}, log:'[4/6] 89-TR + DIN CERRADOS' },
+          { tag:'52-MT', t:'5. Energización MT y trafo en vacío (52-MT)', d:'Se cierra 52-MT energizando barras 13,2 kV y trafo 630 kVA en vacío (400 V BT).', cam:[[.8,1.9,0],10.4,1.18,.26], c:[[[-1.5,2.75,0],'PASO 5 · 52-MT','13,2 kV en barras'],[[3.65,3.1,0],'TRAFO EN VACÍO','0,6 A magnetización · 400 V']], set:{sw52MT:true}, heavy:1, log:'[5/6] 52-MT CERRADO (Trafo en vacío)' },
+          { tag:'89-BT / NH', t:'6. Cierre de 89-BT y salidas NH (Q1-Q3)', d:'Con 400 V estables se cierran 89-BT y los seccionadores Q1..Q3 tomando carga nominal (909 A BT).', cam:[[6.42,1.18,0.55],3.6,1.38,0.06], c:[[[6.42,1.98,0.2],'PASO 6 · TGBT NH','Cerrando 89-BT y Q1-Q3 · SERVICIO NORMAL']], nhAll:true, heavy:1, log:'[6/6] 89-BT y salidas Q1-Q3 CERRADOS — SERVICIO NORMAL' }
+        ]
+      }
+    };
+
+    const Seq = {
+      pref: 'auto', active: false, seq: null, idx: -1, auto: false, dur: 4.5, t: 0, elap: 0, delay: .65, done: false, hist: [], cEls: [],
+      snap() {
+        return {
+          sw89L:state.sw89L, sw89T1:state.sw89T1, sw52MT:state.sw52MT, sw89TR:state.sw89TR, sw89T2:state.sw89T2,
+          fusesBlown:state.fusesBlown, buchholzTripped:state.buchholzTripped, relay50NTripped:state.relay50NTripped,
+          xray:state.xray,
+          nh: state.nh.map(q => ({ closed: q.closed, fuses: q.fuses.map(f => ({ blown: f.blown, removed: f.removed, targetAnim: f.targetAnim })) }))
+        };
+      },
+      restore(s) {
+        if (!s) return;
+        const { nh, ...rest } = s;
+        Object.assign(state, rest);
+        if (nh) nh.forEach((sq, qi) => {
+          state.nh[qi].closed = sq.closed;
+          sq.fuses.forEach((sf, pi) => Object.assign(state.nh[qi].fuses[pi], sf));
+        });
+        setXray(s.xray); solve();
+      },
+      setPref(m) {
+        this.pref = m;
+        $('seq-m-auto').className = m === 'auto' ? 'px-1.5 py-0.5 rounded text-[10px] font-bold bg-sky-500/30 text-sky-200' : 'px-1.5 py-0.5 rounded text-[10px] text-slate-400';
+        $('seq-m-man').className  = m === 'manual' ? 'px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-500/30 text-emerald-200' : 'px-1.5 py-0.5 rounded text-[10px] text-slate-400';
+        if (this.active) this.setAuto(m === 'auto' && this.idx < this.seq.steps.length - 1);
+      },
+      execStep(st) {
+        if (st.reset) resetFaults(true);
+        if (st.set) Object.assign(state, st.set);
+        if (st.nhAll !== undefined) state.nh.forEach(q => q.closed = st.nhAll);
+        if (st.xray !== undefined) setXray(st.xray);
+        if (st.flash) state.arc52 = performance.now() + 420;
+        if (st.pat) state.patD1 = state.patD2 = performance.now() + 2100;
+        st.vat || st.reset ? Sound.beep() : Sound.sw(!!st.heavy);
+        logSOE(st.log, st.pat || st.vat || st.nhAll ? 'ok' : 'info');
+        solve();
+      },
+      start(id) {
+        const s = SEQS[id]; if (!s) return;
+        if (id === 'energize' && state.sw89L && state.sw52MT && state.sw89TR && state.nh[0].closed && !state.sw89T1 && !state.sw89T2) {
+          resetFaults(true); Object.assign(state, { sw52MT:false, sw89TR:false, sw89L:false, sw89T1:true, sw89T2:true });
+          state.nh.forEach(q => q.closed = false); snapPose(); solve();
+          toast('ℹ SET posicionada en Zona Segura (PAT) para recorrer la energización.', 'info');
+        } else if (id === 'deenergize' && !state.sw89L && !state.sw52MT && !state.sw89TR && !state.nh[0].closed && state.sw89T1 && state.sw89T2) {
+          resetFaults(true); Object.assign(state, { sw89T1:false, sw89T2:false, sw89L:true, sw89TR:true, sw52MT:true });
+          state.nh.forEach(q => q.closed = true); snapPose(); solve();
+          toast('ℹ SET posicionada en Servicio Normal para recorrer las 5 Reglas.', 'info');
+        }
+        this.seq = s; this.active = true; this.idx = -1; this.hist = []; this.auto = this.pref === 'auto';
+        $('seq-hud').classList.remove('hidden');
+        $('seq-badge').textContent = s.badge; $('seq-badge').className = 'px-2 py-0.5 rounded text-[10px] font-bold uppercase shrink-0 ' + s.bCls;
+        this.next();
+      },
+      flush() { if (this.active && this.idx >= 0 && !this.done) { this.done = true; this.execStep(this.seq.steps[this.idx]); } },
+      begin(delayCam = true) {
+        const st = this.seq.steps[this.idx];
+        this.t = this.elap = 0; this.done = false;
+        this.delay = delayCam && $('seq-cam').checked ? .68 : .14;
+        A.vat.visible = false;
+        this.visuals(st); this.render();
+      },
+      next() { if (!this.active) return; this.flush(); if (this.idx >= this.seq.steps.length - 1) return this.setAuto(false); this.hist[this.idx + 1] = this.snap(); this.idx++; this.begin(true); },
+      prev() {
+        if (!this.active || this.idx <= 0) return;
+        this.setAuto(false); this.restore(this.hist[this.idx]); this.idx--; this.t = this.elap = 0; this.done = true; A.vat.visible = false;
+        Sound.beep(); logSOE(`↩ Retroceso al Paso ${this.idx+1}/${this.seq.steps.length}`, 'warn');
+        this.visuals(this.seq.steps[this.idx]); this.render();
+      },
+      replay() { if (!this.active || this.idx < 0) return; this.restore(this.hist[this.idx]); snapPose(); this.begin(false); },
+      setAuto(v) { this.auto = v; this.t = 0; this.render(); },
+      toggleAuto() { if (!this.active) return; if (this.idx >= this.seq.steps.length - 1) { this.start(this.seq.id); this.setAuto(true); } else this.setAuto(!this.auto); },
+      stop() { this.flush(); this.active = this.auto = false; this.seq = null; this.idx = -1; $('seq-hud').classList.add('hidden'); $('seq-callouts').innerHTML = ''; this.cEls = []; beacons.forEach(b => b.g.visible = false); A.vat.visible = false; },
+      visuals(st) {
+        if ($('seq-cam').checked && st.cam) camCtrl.go(...st.cam);
+        $('seq-callouts').innerHTML = ''; this.cEls = []; beacons.forEach(b => b.g.visible = false);
+        (st.c || []).forEach(([p, bdg, txt], i) => {
+          const el = document.createElement('div'); el.className = 'seq-callout'; el.style.setProperty('--c', this.seq.css);
+          el.innerHTML = `<div style="color:${this.seq.css}" class="mono text-[10px] font-bold uppercase">${bdg}</div><div class="text-[11px] font-semibold mt-0.5">${txt}</div>`;
+          $('seq-callouts').appendChild(el); this.cEls.push({ pos: new THREE.Vector3(...p), el });
+          if (beacons[i]) { const b = beacons[i]; b.g.position.set(p[0], p[1]-.35, p[2]); b.ring.material.color.setHex(this.seq.hex); b.cone.material.color.setHex(this.seq.hex); b.g.visible = true; }
+        });
+      },
+      phase() {
+        const el = $('seq-phase');
+        if (!this.done) { el.textContent = '🎯 ENFOCANDO'; el.className = 'mono text-[10px] px-1.5 py-0.5 rounded bg-sky-500/25 text-sky-200 border border-sky-400/50'; }
+        else if (this.elap < this.delay + 1.3) { el.textContent = '⚙️ MANIOBRANDO'; el.className = 'mono text-[10px] px-1.5 py-0.5 rounded bg-amber-500/25 text-amber-200 border border-amber-400/50 pulse-fast'; }
+        else { el.textContent = '✔ EJECUTADO'; el.className = 'mono text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/25 text-emerald-200 border border-emerald-400/50'; }
+      },
+      render() {
+        if (!this.active) return;
+        const tot = this.seq.steps.length, st = this.seq.steps[this.idx], last = this.idx >= tot - 1;
+        $('seq-cnt').textContent = `Paso ${this.idx+1} / ${tot}`; $('seq-title').textContent = st.t; $('seq-tag').textContent = st.tag; $('seq-desc').textContent = st.d;
+        this.phase();
+        $('seq-steps').innerHTML = this.seq.steps.map((_,i) => `<div class="flex-1 h-1.5 rounded-full ${i===this.idx?(this.seq.id==='energize'?'bg-emerald-400':'bg-amber-400'):i<this.idx?'bg-sky-400/75':'bg-slate-700'}"></div>`).join('');
+        $('seq-next-txt').innerHTML = last ? '<span class="text-emerald-300 font-semibold">✔ Secuencia finalizada.</span><span class="mono">FIN</span>' : `<span class="truncate">Próximo: <b class="text-slate-200">${this.seq.steps[this.idx+1].t}</b></span><span class="mono shrink-0 ${this.auto?'text-sky-300':'text-emerald-300'}">${this.auto?'AUTO LENTO':'MANUAL'}</span>`;
+        $('seq-prev').disabled = this.idx <= 0; $('seq-next').disabled = last; $('seq-next').textContent = last ? 'Completado ✔' : 'Siguiente ▶';
+        $('seq-auto').textContent = last ? '↺ Repetir' : (this.auto ? '⏸ Pausar Auto' : '▶ Auto Lento');
+        if (!this.auto) $('seq-prog').style.width = last ? '100%' : '0%';
+      },
+      tick(dt, elap) {
+        if (!this.active) return;
+        const st = this.seq.steps[this.idx]; this.elap += dt;
+        if (!this.done && this.elap >= this.delay) {
+          this.done = true; this.execStep(st);
+          if (this.idx >= this.seq.steps.length - 1) { this.setAuto(false); toast(this.seq.id === 'energize' ? '✔ Energización completada: Servicio Normal.' : '✔ 5 Reglas completadas: Zona Segura PAT.', 'success'); }
+        }
+        this.phase();
+        if (st.vat && this.done) {
+          const tv = this.elap - this.delay;
+          if (tv < 2.7) {
+            A.vat.visible = true; const pi = Math.min(2, Math.floor(tv / .9)), lt = (tv % .9) / .9;
+            A.vat.position.lerp(new THREE.Vector3(-.25, 2.48 + Math.sin(lt * Math.PI) * .16, PZ[pi] + .12), .22);
+            A.vatLED.material.color.setHex(Math.sin(elap * 24) > 0 ? 0x4ade80 : 0x15803d);
+          } else A.vat.visible = false;
+        } else A.vat.visible = false;
+
+        this.cEls.forEach(({ pos, el }) => {
+          const pr = pos.clone().project(camera);
+          el.style.display = pr.z > 1 ? 'none' : 'block';
+          if (pr.z <= 1) { el.style.left = (pr.x*.5+.5)*innerWidth + 'px'; el.style.top = (-pr.y*.5+.5)*innerHeight + 'px'; }
+        });
+        beacons.forEach(b => { if (!b.g.visible) return; b.ring.scale.setScalar(1 + .16*Math.sin(elap*5.2)); b.cone.position.y = .78 + .14*Math.sin(elap*6); b.cone.rotation.y = elap*2.2; });
+        if (this.auto && this.idx < this.seq.steps.length - 1) {
+          this.t += dt; $('seq-prog').style.width = Math.min(100, this.t / this.dur * 100) + '%';
+          if (this.t >= this.dur) this.next();
+        }
+      }
+    };
+
+    /* ==================== 10. RESALTADO, RAYOS-X, RAYCAST Y VENTANAS ==================== */
+    const CAT_EM = { acometida:0xf59e0b, maniobra:0x06b6d4, protecciones:0xf43f5e, medicion:0x8b5cf6, transformador:0x3b82f6, bt:0x14b8a6, pat:0x22c55e };
+    function setXray(on) {
+      state.xray = on;
+      $('btn-xray').className = on ? 'px-2.5 py-1.5 rounded-lg bg-emerald-500/30 border border-emerald-400 text-emerald-200 text-xs font-semibold' : 'btn-top';
+      groundMeshes.forEach(m => { m.material.transparent = true; m.material.opacity = on ? .16 : 1; m.material.depthWrite = !on; });
+      soil.material.opacity = on ? .18 : .42;
+    }
+    function setCat(cat) {
+      state.cat = cat;
+      $$('.cat-btn').forEach(b => b.className = b.dataset.cat === cat ? 'cat-btn text-left px-2.5 py-2 rounded-lg text-xs font-semibold border bg-sky-500/25 border-sky-400/70 text-white flex items-center justify-between' : 'cat-btn text-left px-2.5 py-2 rounded-lg text-xs font-medium border border-slate-700/80 bg-slate-800/60 hover:bg-slate-700/70 text-slate-200 flex items-center justify-between');
+      if (cat === 'pat') setXray(true); else if (cat === 'all') setXray(false);
+      meshes.forEach(m => {
+        const u = m.userData; if (u.isG) return;
+        if (cat === 'all') { m.material.color.copy(u.oc); m.material.emissive.copy(u.oe); m.material.emissiveIntensity = u.oei; m.material.transparent = u.otr; m.material.opacity = u.oop; }
+        else if (u.cats.includes(cat)) { m.material.color.copy(u.oc); m.material.emissive.setHex(CAT_EM[cat]); m.material.emissiveIntensity = cat === 'pat' ? .65 : .42; m.material.transparent = u.otr; m.material.opacity = u.oop; }
+        else { m.material.color.copy(u.oc).multiplyScalar(.45); m.material.emissive.setHex(0); m.material.emissiveIntensity = 0; m.material.transparent = true; m.material.opacity = .16; }
+      });
+      updateSCADA(); inspect(cat);
+    }
+
+    const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+    function pick3D(x, y) {
+      ndc.set((x / innerWidth) * 2 - 1, -(y / innerHeight) * 2 + 1);
+      ray.setFromCamera(ndc, camera);
+      for (const h of ray.intersectObjects(meshes, false)) {
+        const id = h.object.userData.id;
+        if (id && id.startsWith('nh_q_')) {
+          const parts = id.split('_');
+          if (parts.length === 4) {
+            const qi = +parts[2], pi = +parts[3];
+            if (!state.nh[qi].closed) toggleNHFuse(qi, pi);
+          }
+          inspect(id); WinMgr.reveal('win-insp'); Sound.beep(); return;
+        }
+        if (id && INFO[id]) { inspect(id); WinMgr.reveal('win-insp'); Sound.beep(); return; }
+      }
+    }
+
+    const WinMgr = {
+      wins: [...$$('.win')], z: 23, d: null,
+      init() {
+        this.wins.forEach(w => {
+          const hd = w.querySelector('.win-hd'), rz = w.querySelector('.win-rz'), mb = w.querySelector('.w-min');
+          w.addEventListener('pointerdown', () => this.focus(w));
+          hd.addEventListener('pointerdown', e => { if (e.target.closest('button,input,label')) return; e.preventDefault(); this.focus(w); const r = w.getBoundingClientRect(); this.d = { m:'mv', w, sx:e.clientX, sy:e.clientY, ol:r.left, ot:r.top, ow:r.width, oh:r.height }; });
+          hd.addEventListener('dblclick', e => { if (!e.target.closest('button,input,label')) this.min(w, !w.classList.contains('min')); });
+          mb.onclick = e => { e.stopPropagation(); this.min(w, !w.classList.contains('min')); };
+          rz.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); this.focus(w); const r = w.getBoundingClientRect(); this.d = { m:'rz', w, sx:e.clientX, sy:e.clientY, ol:r.left, ot:r.top, ow:r.width, oh:r.height }; });
+        });
+        addEventListener('pointermove', e => {
+          if (!this.d) return; const d = this.d, dx = e.clientX - d.sx, dy = e.clientY - d.sy;
+          if (d.m === 'mv') { d.w.style.left = Math.max(6, Math.min(innerWidth - Math.min(d.ow,140), d.ol + dx)) + 'px'; d.w.style.top = Math.max(58, Math.min(innerHeight - 46, d.ot + dy)) + 'px'; }
+          else { const nw = Math.max(+d.w.dataset.mw, Math.min(innerWidth - d.ol - 8, d.ow + dx)), nh = Math.max(+d.w.dataset.mh, Math.min(innerHeight - d.ot - 8, d.oh + dy)); d.w.style.width = nw + 'px'; d.w.style.height = nh + 'px'; d.w.dataset.sh = nh; }
+        });
+        const end = () => { this.d = null; }; addEventListener('pointerup', end); addEventListener('pointercancel', end);
+        this.reset();
+      },
+      focus(w) {
+        if (this.z >= 35) {
+          this.wins.sort((a,b)=>(+a.style.zIndex||22)-(+b.style.zIndex||22)).forEach((x,i)=>x.style.zIndex=22+i);
+          this.z = 22 + this.wins.length;
+        }
+        this.wins.forEach(x=>x.classList.remove('active'));
+        if (w.classList.contains('win')) w.classList.add('active');
+        w.style.zIndex = ++this.z;
+      },
+      min(w, m) {
+        if (m) { if (!w.classList.contains('min') && w.getBoundingClientRect().height > 60) w.dataset.sh = w.getBoundingClientRect().height; w.classList.add('min'); w.querySelector('.w-min').textContent = '+'; }
+        else { w.classList.remove('min'); if (w.dataset.sh) w.style.height = w.dataset.sh + 'px'; w.querySelector('.w-min').textContent = '—'; this.clamp(w); }
+      },
+      reveal(id) { const w = $(id); if (w.classList.contains('min')) this.min(w, false); this.focus(w); },
+      toggleAll() { const any = this.wins.some(w => !w.classList.contains('min')); this.wins.forEach(w => this.min(w, any)); },
+      clamp(w) {
+        const r = w.getBoundingClientRect(), nw = Math.max(Math.min(+w.dataset.mw, innerWidth-16), Math.min(r.width, innerWidth-16));
+        w.style.width = nw + 'px'; w.style.left = Math.max(8, Math.min(innerWidth-nw-8, r.left)) + 'px';
+        const nt = Math.max(60, Math.min(innerHeight-52, r.top)); w.style.top = nt + 'px';
+        if (!w.classList.contains('min')) { const mh = Math.max(120, innerHeight-nt-56), nh = Math.max(Math.min(+w.dataset.mh, mh), Math.min(r.height, mh)); w.style.height = nh + 'px'; w.dataset.sh = nh; }
+      },
+      reset() {
+        const vw = innerWidth, vh = innerHeight, ty = vw < 640 ? 104 : 66, ah = Math.max(240, vh - ty - 58);
+        const set = (id, l, t, w, h, m) => { const e = $(id); Object.assign(e.style, { left:l+'px', top:t+'px', width:w+'px', height:h+'px' }); e.dataset.sh = h; this.min(e, m); };
+        if (vw >= 960) {
+          const lw = Math.min(280, Math.floor(vw*.23)), rw = Math.min(325, Math.floor(vw*.26)), lh = Math.floor(ah*.56), rh = Math.floor(ah*.56);
+          set('win-cat', 10, ty, lw, lh, false); set('win-insp', 10, ty+lh+10, lw, Math.max(150, ah-lh-10), false);
+          set('win-man', vw-rw-10, ty, rw, rh, false); set('win-fal', vw-rw-10, ty+rh+10, rw, Math.max(160, ah-rh-10), false);
+        } else {
+          ['win-cat','win-insp','win-man','win-fal'].forEach((id,i) => set(id, 10, ty+i*44, Math.min(320, vw-20), Math.min(350, Math.max(200, ah-90)), true));
+        }
+      }
+    };
+
+    /* ==================== 11. ANIMACIÓN PRINCIPAL ==================== */
+    const clock = new THREE.Clock();
+    const stepTo = (c, t, s) => Math.abs(t - c) <= s ? t : c + Math.sign(t - c) * s;
+    function snapPose() {
+      A.b89L.forEach(p => p.rotation.z = state.sw89L ? 0 : 1.12);
+      A.b89T1.forEach(p => p.rotation.z = state.sw89T1 ? PAT1_C : PAT1_O);
+      A.p52.forEach(p => p.position.y = state.sw52MT ? 1.75 : 1.48);
+      A.hdl52.rotation.z = state.sw52MT ? -.52 : .52;
+      A.b89TR.forEach(p => p.rotation.z = state.sw89TR ? 0 : -1.12);
+      A.b89T2.forEach(p => p.rotation.z = state.sw89T2 ? PAT2_C : PAT2_O);
+      state.nh.forEach((q, qi) => {
+        A.nh[qi].pivot.rotation.x = q.closed ? 0 : 1.08;
+        q.fuses.forEach((f, pi) => { f.anim = f.targetAnim; A.nh[qi].fuses[pi].fGrp.visible = !f.removed; });
+      });
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), .05), elap = clock.getElapsedTime(), now = performance.now();
+      camCtrl.update();
+
+      A.b89L.forEach(p => p.rotation.z = stepTo(p.rotation.z, state.sw89L ? 0 : 1.12, 1.15 * dt));
+      A.b89T1.forEach(p => p.rotation.z = stepTo(p.rotation.z, state.sw89T1 ? PAT1_C : PAT1_O, 1.15 * dt));
+      A.p52.forEach(p => p.position.y = stepTo(p.position.y, state.sw52MT ? 1.75 : 1.48, .95 * dt));
+      A.hdl52.rotation.z = stepTo(A.hdl52.rotation.z, state.sw52MT ? -.52 : .52, 3.2 * dt);
+      const vf = now < state.arc52; A.arc52.forEach(f => { f.visible = vf; if (vf) f.scale.setScalar(.8 + Math.random()*.65); });
+      A.b89TR.forEach(p => p.rotation.z = stepTo(p.rotation.z, state.sw89TR ? 0 : -1.12, 1.25 * dt));
+      A.b89T2.forEach(p => p.rotation.z = stepTo(p.rotation.z, state.sw89T2 ? PAT2_C : PAT2_O, 1.45 * dt));
+
+      const fAct = state.fault && !state.fault.cleared ? state.fault : null;
+      state.nh.forEach((q, qi) => {
+        const ref = A.nh[qi];
+        ref.pivot.rotation.x = stepTo(ref.pivot.rotation.x, q.closed ? 0 : 1.08, 2.5 * dt);
+        q.fuses.forEach((fu, pi) => {
+          const fr = ref.fuses[pi];
+          fu.anim = stepTo(fu.anim, fu.targetAnim, 2.6 * dt);
+          fr.fGrp.position.z = 0.04 + fu.anim * 0.42;
+          const moving = Math.abs(fu.anim - fu.targetAnim) > 0.01;
+          fr.puller.visible = moving;
+          fr.fGrp.visible = !(fu.removed && fu.anim >= 0.99);
+
+          if (fAct && fAct.nhQi === qi && fAct.nhPhs && fAct.nhPhs.includes(pi)) {
+            const pulse = 1.4 + Math.sin(elap * 45) * 0.8;
+            fr.body.material.color.setHex(0xff5500);
+            fr.body.material.emissive.setHex(0xff3300);
+            fr.body.material.emissiveIntensity = pulse;
+          }
+          if (fu.blown && now < fu.smokeEnd && Math.random() < 0.28) {
+            emitSmoke(fr.worldPos);
+          }
+        });
+      });
+
+      smokes.forEach(s => {
+        if (!s.visible) return;
+        s.userData.life += dt;
+        const k = s.userData.life / s.userData.max;
+        if (k >= 1) { s.visible = false; return; }
+        s.position.addScaledVector(s.userData.v, dt);
+        s.scale.setScalar(.6 + k * 1.8);
+        s.material.opacity = (1 - k) * .48;
+      });
+
+      // Partículas de corriente y sincronización de descargas PAT en el Unifilar
+      const p1 = now < state.patD1 && state.sw89T1, p2 = now < state.patD2 && state.sw89T2;
+      if (typeof Unifilar !== 'undefined' && Unifilar.openState) Unifilar.tickPAT(p1, p2);
+      currGrp.visible = state.showCurrent || p1 || p2;
+      if (currGrp.visible) {
+        const n = state.nodes;
+        parts.forEach(p => {
+          let on = false, sp = .38, col = p.col, sc = 1;
+          if (p.key === 'pd1') { on = p1; sp = 1.25; sc = 1.45; }
+          else if (p.key === 'pd2') { on = p2; sp = 1.25; sc = 1.45; }
+          else if (state.showCurrent) {
+            const btF = fAct && ['cc_bt','cc_q1_r','cc_q2_st','cc_q3_rst'].includes(fAct.type);
+            const mtF = fAct && (btF || ['cc_trafo_mt','earth_mt'].includes(fAct.type));
+            if (p.key === 's1') { on = n.load || n.mag || (fAct && fAct.type !== 'lightning'); sp = fAct ? 1.6 : n.load ? .38 : .1; if (fAct && fAct.type !== 'buchholz') { col = 0xff3b30; sc = 1.45; } }
+            else if (p.key === 's2') { on = (n.load || n.mag || mtF) && state.sw89L; sp = fAct ? 1.6 : n.load ? .42 : .1; if (fAct && fAct.type !== 'buchholz') { col = 0xff3b30; sc = 1.45; } }
+            else if (p.key === 's3') { on = (n.load || n.mag || mtF) && n.busMT; sp = fAct ? 1.6 : n.load ? .45 : .1; if (fAct && fAct.type !== 'buchholz') { col = 0xff3b30; sc = 1.45; } }
+            else if (p.key === 's4') { on = (n.load || n.mag || (fAct && (btF || fAct.type === 'cc_trafo_mt'))) && n.trP; sp = fAct ? 1.6 : n.load ? .42 : .1; if (fAct && fAct.type !== 'buchholz') { col = 0xff3b30; sc = 1.45; } }
+            else if (p.key.startsWith('nh_')) {
+              const [, qiS, piS] = p.key.split('_'), qi = +qiS, pi = +piS;
+              const isNHFault = fAct && ((fAct.nhQi === qi && fAct.nhPhs && fAct.nhPhs.includes(pi)) || (qi === 0 && btF && fAct.nhPhs && fAct.nhPhs.includes(pi)));
+              const hasFlow = qi === 0 ? (n.busBTPhase && n.busBTPhase[pi] && n.load) : (n.feederPhase && n.feederPhase[qi][pi]);
+              on = hasFlow || isNHFault;
+              sp = isNHFault ? 2.4 : .72;
+              if (isNHFault) { col = 0xff3b30; sc = 1.6; }
+            }
+            else if (p.key === 'patRet') { on = fAct && (fAct.type === 'earth_mt' || fAct.type === 'bad_pat_close'); sp = 1.8; sc = 1.5; }
+            else if (p.key === 'zno') { on = fAct && fAct.type === 'lightning'; sp = 2.6; sc = 1.6; }
+          }
+          p.m.visible = on;
+          if (on) { p.t = (p.t + dt * sp) % 1; p.curve.getPointAt(p.t, p.m.position); p.m.material.color.setHex(col); p.m.scale.setScalar(sc); }
+        });
+      }
+
+      // Efectos de falla
+      if (fAct) {
+        if (fAct.type !== 'buchholz' && fAct.type !== 'lightning') {
+          const fl = .75 + Math.sin(elap*55)*.35 + Math.random()*.25;
+          const isNH = fAct.type === 'cc_bt' || fAct.type.startsWith('cc_q') || fAct.type === 'nh_arc_load';
+          arcCore.visible = arcHalo.visible = true; arcCore.position.copy(fAct.pos); arcHalo.position.copy(fAct.pos);
+          arcCore.scale.setScalar(fl * (isNH ? .65 : 1));
+          arcHalo.scale.setScalar(fl * (isNH ? .85 : 1.25));
+          faultLight.position.copy(fAct.pos); faultLight.color.setHex(0xff7722); faultLight.intensity = 4.5 * fl;
+        } else if (fAct.type === 'lightning') { faultLight.position.set(-6,4.5,0); faultLight.color.setHex(0x7dd3fc); faultLight.intensity = 6*(.5+Math.random()*.8); }
+        else { faultLight.position.copy(fAct.pos); faultLight.color.setHex(0xef4444); faultLight.intensity = 2.5*(.5+.5*Math.sin(elap*14)); }
+        sparks.forEach(s => { if (!s.visible) return; s.position.addScaledVector(s.userData.v, dt); s.userData.v.y -= 9.8*dt; s.rotation.x += dt*10; if (s.position.y < .05) s.visible = false; });
+      } else { arcCore.visible = arcHalo.visible = false; faultLight.intensity *= .85; }
+
+      $('labels-layer').style.display = state.showLabels ? 'block' : 'none';
+      if (state.showLabels) LABELS.forEach(({ pos, el }) => {
+        const pr = pos.clone().project(camera); el.style.display = pr.z > 1 ? 'none' : 'block';
+        if (pr.z <= 1) { el.style.left = (pr.x*.5+.5)*innerWidth + 'px'; el.style.top = (-pr.y*.5+.5)*innerHeight + 'px'; }
+      });
+      Seq.tick(dt, elap);
+      renderer.render(scene, camera);
+    }
+
+    /* ==================== 12. EVENTOS UI ==================== */
+    $$('.cat-btn').forEach(b => b.onclick = () => { setCat(b.dataset.cat); Sound.beep(); });
+    $$('.sw-btn').forEach(b => b.onclick = () => toggleSw(b.dataset.sw));
+    $$('.fault-btn').forEach(b => b.onclick = () => triggerFault(b.dataset.fault));
+    $$('.cam-btn').forEach(b => b.onclick = () => camCtrl.preset(b.dataset.cam));
+    $('btn-cam-nh').onclick = () => camCtrl.preset('nh');
+    $('chk-lock').onchange = e => { state.interlocks = e.target.checked; toast(state.interlocks ? '🔒 Enclavamientos ACTIVADOS.' : '⚠️ Enclavamientos DESACTIVADOS.', state.interlocks ? 'success' : 'warn'); };
+    $('btn-reset').onclick = () => resetFaults(false);
+    $('btn-seq-on').onclick = () => Seq.start('energize');
+    $('btn-seq-off').onclick = () => Seq.start('deenergize');
+    $('seq-m-auto').onclick = () => Seq.setPref('auto');
+    $('seq-m-man').onclick = () => Seq.setPref('manual');
+    $('seq-next').onclick = () => Seq.next();
+    $('seq-prev').onclick = () => Seq.prev();
+    $('seq-rep').onclick = () => Seq.replay();
+    $('seq-auto').onclick = () => Seq.toggleAuto();
+    $('seq-close').onclick = () => Seq.stop();
+    $('seq-spd').onchange = e => { Seq.dur = +e.target.value || 4.5; };
+    $('btn-curr').onclick = () => {
+      state.showCurrent = !state.showCurrent; $('curr-lbl').textContent = state.showCurrent ? 'ON' : 'OFF';
+      $('btn-curr').className = state.showCurrent ? 'px-2.5 py-1.5 rounded-lg bg-amber-500/25 border border-amber-400/50 text-amber-200 text-xs font-semibold' : 'btn-top text-slate-400';
+      if (typeof Unifilar !== 'undefined') Unifilar.sync();
+    };
+    $('btn-xray').onclick = () => setXray(!state.xray);
+    $('btn-lbls').onclick = () => {
+      state.showLabels = !state.showLabels;
+      $('btn-lbls').className = state.showLabels ? 'btn-top' : 'btn-top text-slate-500';
+    };
+    $('btn-snd').onclick = () => {
+      state.sound = !state.sound;
+      $('btn-snd').textContent = state.sound ? '🔊' : '🔇';
+      if (state.sound) Sound.beep();
+    };
+    $('btn-minall').onclick = () => WinMgr.toggleAll();
+    $('btn-layout').onclick = () => { WinMgr.reset(); if (Unifilar.openState) Unifilar.layout(); };
+
+    // Modal de Memoria Técnica (Fases 1 y 2)
+    const docsModal = $('docs-modal');
+    const toggleDocs = show => { docsModal.classList.toggle('hidden', !show); docsModal.classList.toggle('flex', show); };
+    $('btn-docs').onclick = () => toggleDocs(true);
+    $('btn-docs-x').onclick = () => toggleDocs(false);
+    docsModal.addEventListener('click', e => { if (e.target === docsModal) toggleDocs(false); });
+    $$('.doc-tab').forEach(btn => btn.onclick = () => {
+      const t = btn.dataset.tab;
+      $$('.doc-tab').forEach(b => b.className = b.dataset.tab === t
+        ? 'doc-tab px-3 py-2 rounded-t-lg bg-sky-500/20 text-sky-300 border-b-2 border-sky-400'
+        : 'doc-tab px-3 py-2 rounded-t-lg text-slate-400 hover:text-slate-200');
+      $$('.doc-pane').forEach(p => p.classList.toggle('hidden', p.id !== 'tab-' + t));
+    });
+
+    // Arrastre del Asistente de Secuencia (#seq-hud)
+    (() => {
+      const hud = $('seq-hud'), hd = $('seq-hd');
+      let drag = null;
+      hd.addEventListener('pointerdown', e => {
+        if (e.target.closest('button,input,label,select')) return;
+        e.preventDefault();
+        const r = hud.getBoundingClientRect();
+        hud.style.transform = 'none';
+        hud.style.left = r.left + 'px';
+        hud.style.top = r.top + 'px';
+        drag = { sx: e.clientX, sy: e.clientY, ol: r.left, ot: r.top, ow: r.width };
+      });
+      addEventListener('pointermove', e => {
+        if (!drag) return;
+        hud.style.left = Math.max(8, Math.min(innerWidth - drag.ow - 8, drag.ol + e.clientX - drag.sx)) + 'px';
+        hud.style.top = Math.max(58, Math.min(innerHeight - 60, drag.ot + e.clientY - drag.sy)) + 'px';
+      });
+      const end = () => { drag = null; };
+      addEventListener('pointerup', end); addEventListener('pointercancel', end);
+    })();
+
+    /* ==================== 13. DIAGRAMA UNIFILAR INTERACTIVO ==================== */
+    const Unifilar = {
+      el: $('win-uni'), openState: false, mini: false, drag: null,
+      bladePivots: {
+        'u-blade-89L':  [150, 120, -38],
+        'u-blade-89T1': [232, 232,  42],
+        'u-blade-52MT': [368, 120, -36],
+        'u-blade-89TR': [520, 120, -38],
+        'u-blade-89T2': [648, 232,  42],
+        'u-blade-nh0':  [804, 120, -35],
+        'u-blade-nh1':  [938,  66, -32],
+        'u-blade-nh2':  [938, 152, -32],
+        'u-blade-nh3':  [938, 238, -32]
+      },
+
+      init() {
+        // Configurar pivotes de cuchillas en coordenadas del viewBox SVG
+        Object.entries(this.bladePivots).forEach(([id, [cx, cy]]) => {
+          const b = $(id);
+          if (b) b.style.transformOrigin = `${cx}px ${cy}px`;
+        });
+
+        // Botones de control de la ventana Unifilar
+        $('btn-uni').onclick = () => this.toggle();
+        $('uni-close').onclick = () => this.close();
+        $('uni-mini-btn').onclick = () => this.setMini(!this.mini);
+        $('uni-reset-btn').onclick = () => resetFaults(false);
+
+        // Interacción directa con los interruptores MT en el SVG
+        $$('[data-u-sw]').forEach(g => g.addEventListener('click', e => {
+          e.stopPropagation();
+          const sw = g.dataset.uSw;
+          toggleSw(sw);
+          inspect(sw);
+          if ($('uni-follow').checked) this.focusCam(sw);
+        }));
+
+        // Interacción directa con los seccionadores portafusibles NH en el SVG
+        $$('[data-u-nh]').forEach(g => g.addEventListener('click', e => {
+          e.stopPropagation();
+          const qi = +g.dataset.uNh;
+          toggleNHSwitch(qi);
+          inspect(`nh_q_${qi}`);
+          if ($('uni-follow').checked) camCtrl.preset('nh');
+        }));
+
+        // Interacción directa con los chips individuales R/S/T de cada fusible NH
+        $$('[data-u-fuse]').forEach(g => g.addEventListener('click', e => {
+          e.stopPropagation();
+          const [qi, pi] = g.dataset.uFuse.split('-').map(Number);
+          toggleNHFuse(qi, pi);
+          inspect(`nh_q_${qi}_${pi}`);
+          if ($('uni-follow').checked) camCtrl.preset('nh');
+        }));
+
+        // Inspección de equipos pasivos/medición desde el Unifilar (ZnO, Relé, Trafo)
+        $$('[data-u-insp]').forEach(g => g.addEventListener('click', e => {
+          e.stopPropagation();
+          const id = g.dataset.uInsp;
+          inspect(id); WinMgr.reveal('win-insp'); Sound.beep();
+          if ($('uni-follow').checked) this.focusCam(id);
+        }));
+
+        // Arrastre y redimensionamiento de la ventana del Unifilar
+        const hd = $('uni-hd'), rz = $('uni-rz');
+        this.el.addEventListener('pointerdown', () => WinMgr.focus(this.el));
+        hd.addEventListener('pointerdown', e => {
+          if (e.target.closest('button,input,label')) return;
+          e.preventDefault(); WinMgr.focus(this.el);
+          const r = this.el.getBoundingClientRect();
+          this.drag = { m: 'mv', sx: e.clientX, sy: e.clientY, ol: r.left, ot: r.top, ow: r.width, oh: r.height };
+        });
+        hd.addEventListener('dblclick', e => {
+          if (!e.target.closest('button,input,label')) this.setMini(!this.mini);
+        });
+        rz.addEventListener('pointerdown', e => {
+          e.preventDefault(); e.stopPropagation(); WinMgr.focus(this.el);
+          const r = this.el.getBoundingClientRect();
+          this.drag = { m: 'rz', sx: e.clientX, sy: e.clientY, ol: r.left, ot: r.top, ow: r.width, oh: r.height };
+        });
+        addEventListener('pointermove', e => {
+          if (!this.drag) return;
+          const d = this.drag, dx = e.clientX - d.sx, dy = e.clientY - d.sy;
+          if (d.m === 'mv') {
+            this.el.style.left = Math.max(6, Math.min(innerWidth - Math.min(d.ow, 160), d.ol + dx)) + 'px';
+            this.el.style.top = Math.max(58, Math.min(innerHeight - 48, d.ot + dy)) + 'px';
+          } else {
+            const mw = this.mini ? 280 : +this.el.dataset.mw;
+            const mh = this.mini ? 125 : +this.el.dataset.mh;
+            const nw = Math.max(mw, Math.min(innerWidth - d.ol - 8, d.ow + dx));
+            const nh = Math.max(mh, Math.min(innerHeight - d.ot - 8, d.oh + dy));
+            this.el.style.width = nw + 'px';
+            this.el.style.height = nh + 'px';
+          }
+        });
+        const end = () => { this.drag = null; };
+        addEventListener('pointerup', end); addEventListener('pointercancel', end);
+      },
+
+      focusCam(id) {
+        if (id === 'sw89L' || id === 'sw89T1') camCtrl.go([-4.45, 2.2, 0], 6.4, 1.2, 0.22);
+        else if (id === 'sw52MT') camCtrl.go([-1.5, 1.9, 0], 6.4, 1.2, 0.22);
+        else if (id === 'sw89TR' || id === 'sw89T2') camCtrl.go([1.35, 2.1, 0], 6.0, 1.2, 0.22);
+        else if (id === 'zno') camCtrl.go([-6.0, 1.9, 0], 6.5, 1.2, 0.25);
+        else if (id === 'relay') camCtrl.go([-2.4, 1.4, 2.5], 5.6, 1.25, 0.2);
+        else if (id === 'trafo') camCtrl.preset('trafo');
+      },
+
+      open(asMini = false) {
+        this.openState = true;
+        this.mini = asMini;
+        this.el.classList.remove('hidden');
+        this.el.classList.toggle('uni-mini', this.mini);
+        $('uni-mini-btn').textContent = this.mini ? '🗖 Expandir' : '🗗 Miniatura';
+        $('btn-uni').className = 'px-2.5 py-1.5 rounded-lg bg-cyan-500/40 border border-cyan-300 text-white text-xs font-semibold shadow-lg';
+        this.layout();
+        WinMgr.focus(this.el);
+        this.sync();
+      },
+
+      close() {
+        this.openState = false;
+        this.el.classList.add('hidden');
+        $('btn-uni').className = 'px-2.5 py-1.5 rounded-lg bg-cyan-500/25 hover:bg-cyan-500/40 border border-cyan-400/55 text-cyan-200 text-xs font-semibold';
+      },
+
+      toggle() {
+        if (this.openState) this.close();
+        else this.open(false);
+        Sound.beep();
+      },
+
+      setMini(m) {
+        this.mini = m;
+        this.el.classList.toggle('uni-mini', m);
+        $('uni-mini-btn').textContent = m ? '🗖 Expandir' : '🗗 Miniatura';
+        this.layout();
+        WinMgr.focus(this.el);
+      },
+
+      layout() {
+        const vw = innerWidth, vh = innerHeight;
+        if (this.mini) {
+          const w = Math.min(470, vw - 20), h = Math.min(182, Math.max(135, Math.floor(vh * 0.24)));
+          const left = Math.max(10, Math.round((vw - w) / 2));
+          const top = Math.max(62, vh - h - 54);
+          Object.assign(this.el.style, { left: left + 'px', top: top + 'px', width: w + 'px', height: h + 'px' });
+        } else {
+          const w = Math.min(920, vw - 24);
+          const h = Math.min(375, Math.max(220, vh - 140));
+          const left = Math.max(10, Math.round((vw - w) / 2));
+          const top = Math.max(66, Math.round((vh - h) / 2));
+          Object.assign(this.el.style, { left: left + 'px', top: top + 'px', width: w + 'px', height: h + 'px' });
+        }
+      },
+
+      clamp() {
+        if (!this.openState) return;
+        const r = this.el.getBoundingClientRect();
+        const nw = Math.min(r.width, innerWidth - 16);
+        const nh = Math.min(r.height, innerHeight - 70);
+        this.el.style.width = nw + 'px';
+        this.el.style.height = nh + 'px';
+        this.el.style.left = Math.max(8, Math.min(innerWidth - nw - 8, r.left)) + 'px';
+        this.el.style.top = Math.max(58, Math.min(innerHeight - nh - 12, r.top)) + 'px';
+      },
+
+      setBlade(id, isClosed, activeColor = '#ef4444', openColor = '#94a3b8') {
+        const el = $(id), p = this.bladePivots[id];
+        if (!el || !p) return;
+        el.style.transform = isClosed ? 'rotate(0deg)' : `rotate(${p[2]}deg)`;
+        const line = el.tagName === 'line' ? el : el.querySelector('line');
+        if (line) line.setAttribute('stroke', isClosed ? activeColor : openColor);
+      },
+
+      setBadge(bgId, stId, closed, txtOn = 'CERR (I)', txtOff = 'ABIER (O)') {
+        const bg = $(bgId), st = $(stId);
+        if (!bg || !st) return;
+        bg.setAttribute('fill', closed ? '#7f1d1d' : '#1e293b');
+        bg.setAttribute('stroke', closed ? '#ef4444' : '#64748b');
+        st.setAttribute('fill', closed ? '#fecaca' : '#cbd5e1');
+        st.textContent = closed ? txtOn : txtOff;
+      },
+
+      setFlow(id, on, fast = false, color = null) {
+        const el = $(id); if (!el) return;
+        el.setAttribute('opacity', on ? '1' : '0');
+        el.classList.toggle('u-flow', on && !fast);
+        el.classList.toggle('u-flow-fast', on && fast);
+        if (color) el.setAttribute('stroke', color);
+      },
+
+      tickPAT(p1, p2) {
+        this.setFlow('u-flow-t1', p1, true, '#4ade80');
+        this.setFlow('u-flow-t2', p2, true, '#4ade80');
+      },
+
+      sync() {
+        const n = state.nodes, fAct = state.fault && !state.fault.cleared ? state.fault : null;
+        const btF = fAct && ['cc_bt', 'cc_q1_r', 'cc_q2_st', 'cc_q3_rst'].includes(fAct.type);
+        const mtF = fAct && (btF || ['cc_trafo_mt', 'earth_mt', 'bad_pat_close', 'open_under_load'].includes(fAct.type));
+        const C_MT = '#f59e0b', C_BT = '#2dd4bf', C_PAT = '#22c55e', C_OFF = '#475569', C_FLT = '#ef4444', C_WARN = '#facc15';
+        const showC = state.showCurrent;
+
+        // Tramos MT y barras
+        $('u-line-s1').setAttribute('stroke', (mtF && fAct.type !== 'buchholz') ? C_FLT : C_MT);
+        this.setFlow('u-flow-s1', showC && (n.load || n.mag || (fAct && fAct.type !== 'lightning')), !!mtF, mtF ? '#fca5a5' : '#fef08a');
+
+        // Descargadores ZnO
+        const isRayo = fAct && fAct.type === 'lightning';
+        $('u-line-zno').setAttribute('stroke', isRayo ? '#38bdf8' : C_PAT);
+        this.setFlow('u-flow-zno', isRayo, true, '#7dd3fc');
+
+        // 89-L y Tramo 2
+        this.setBlade('u-blade-89L', state.sw89L);
+        this.setBadge('u-bg-89L', 'u-st-89L', state.sw89L);
+        $('u-line-s2').setAttribute('stroke', (mtF && state.sw89L) ? C_FLT : (n.p89L ? C_MT : (state.sw89T1 ? C_PAT : C_OFF)));
+        this.setFlow('u-flow-s2', showC && (n.load || n.mag || mtF) && state.sw89L, !!mtF, mtF ? '#fca5a5' : '#fef08a');
+
+        // Cuchilla PAT 89-T1
+        this.setBlade('u-blade-89T1', state.sw89T1, C_PAT, '#64748b');
+        $('u-line-t1u').setAttribute('stroke', state.sw89T1 ? C_PAT : C_OFF);
+        $('u-st-89T1').textContent = state.sw89T1 ? 'A TIERRA' : 'ABIERTO';
+        $('u-st-89T1').setAttribute('fill', state.sw89T1 ? '#4ade80' : '#94a3b8');
+
+        // Relé 50/51/50N
+        const rBox = $('u-relay-box'), rSt = $('u-relay-st');
+        if (state.relay50NTripped) {
+          rBox.setAttribute('stroke', C_FLT); rSt.setAttribute('fill', '#fca5a5'); rSt.textContent = '50N TRIP'; rSt.classList.add('u-pulse');
+        } else if (state.buchholzTripped) {
+          rBox.setAttribute('stroke', '#f59e0b'); rSt.setAttribute('fill', '#fde68a'); rSt.textContent = '63 TRIP'; rSt.classList.remove('u-pulse');
+        } else {
+          rBox.setAttribute('stroke', '#a78bfa'); rSt.setAttribute('fill', '#4ade80'); rSt.textContent = 'RELÉ OK'; rSt.classList.remove('u-pulse');
+        }
+
+        // Interruptor 52-MT
+        this.setBlade('u-blade-52MT', state.sw52MT);
+        this.setBadge('u-bg-52MT', 'u-st-52MT', state.sw52MT);
+        const trip52 = state.relay50NTripped || state.buchholzTripped;
+        $('u-box-52MT').setAttribute('stroke', trip52 ? C_FLT : '#38bdf8');
+        $('u-box-52MT').classList.toggle('u-pulse', trip52);
+
+        // Barras MT
+        const cS3 = (mtF && n.busMT) ? C_FLT : (n.busMT ? C_MT : C_OFF);
+        $('u-line-s3a').setAttribute('stroke', cS3);
+        $('u-bus-mt').setAttribute('stroke', cS3);
+        this.setFlow('u-flow-s3a', showC && (n.load || n.mag || mtF) && n.busMT, !!mtF, mtF ? '#fca5a5' : '#fef08a');
+
+        // 89-TR + Fusibles DIN 50 A
+        this.setBlade('u-blade-89TR', state.sw89TR);
+        this.setBadge('u-bg-89TR', 'u-st-89TR', state.sw89TR);
+        $('u-din-box').setAttribute('stroke', state.fusesBlown ? C_FLT : '#fb923c');
+        $('u-din-box').setAttribute('fill', state.fusesBlown ? '#450a0a' : '#0f172a');
+        $('u-din-wire').setAttribute('stroke', state.fusesBlown ? C_OFF : (n.trP ? C_MT : C_OFF));
+        $('u-din-wire').setAttribute('stroke-dasharray', state.fusesBlown ? '4 4' : '');
+        $('u-din-st').textContent = state.fusesBlown ? 'FUNDIDOS!' : '50 A OK';
+        $('u-din-st').setAttribute('fill', state.fusesBlown ? '#fca5a5' : '#fdba74');
+        $('u-din-st').classList.toggle('u-pulse', state.fusesBlown);
+
+        // Tramo 4 (Primario Trafo) y PAT 89-T2
+        const fTrafo = fAct && (btF || fAct.type === 'cc_trafo_mt');
+        $('u-line-s4').setAttribute('stroke', (fTrafo && n.trP) ? C_FLT : (n.trP ? C_MT : (state.sw89T2 ? C_PAT : C_OFF)));
+        this.setFlow('u-flow-s4', showC && (n.load || n.mag || fTrafo) && n.trP, !!fTrafo, fTrafo ? '#fca5a5' : '#fef08a');
+
+        this.setBlade('u-blade-89T2', state.sw89T2, C_PAT, '#64748b');
+        $('u-line-t2u').setAttribute('stroke', state.sw89T2 ? C_PAT : C_OFF);
+        $('u-st-89T2').textContent = state.sw89T2 ? 'A TIERRA' : 'ABIERTO';
+        $('u-st-89T2').setAttribute('fill', state.sw89T2 ? '#4ade80' : '#94a3b8');
+
+        // Transformador + Relé Buchholz
+        $('u-tr-p').setAttribute('stroke', n.trP ? '#60a5fa' : C_OFF);
+        $('u-tr-s').setAttribute('stroke', n.trS ? C_BT : C_OFF);
+        const buchAlarm = state.buchholzTripped || (fAct && fAct.type === 'buchholz');
+        $('u-buch-box').setAttribute('stroke', buchAlarm ? C_FLT : '#38bdf8');
+        $('u-buch-box').setAttribute('fill', buchAlarm ? '#450a0a' : '#0f172a');
+        $('u-buch-st').textContent = buchAlarm ? '63: TRIP' : '63: OK';
+        $('u-buch-st').setAttribute('fill', buchAlarm ? '#fca5a5' : '#7dd3fc');
+        $('u-buch-st').classList.toggle('u-pulse', buchAlarm);
+
+        // Secundario BT -> 89-BT -> Barras TGBT
+        const qMain = state.nh[0];
+        $('u-line-s5').setAttribute('stroke', (btF && n.trS) ? C_FLT : (n.trS ? C_BT : C_OFF));
+        this.setFlow('u-flow-s5', showC && (n.load || btF) && n.trS, !!btF, btF ? '#fca5a5' : '#a7f3d0');
+        this.setBlade('u-blade-nh0', qMain.closed);
+        this.setBadge('u-bg-nh0', 'u-st-nh0', qMain.closed);
+
+        const mainPhOk = (n.busBTPhase || []).filter(Boolean).length;
+        const cBusBT = (fAct && fAct.type === 'cc_bt') ? C_FLT : (mainPhOk === 3 ? C_BT : (mainPhOk > 0 ? C_WARN : C_OFF));
+        $('u-line-s6').setAttribute('stroke', cBusBT);
+        $('u-bus-bt').setAttribute('stroke', cBusBT);
+
+        // Salidas Q1-NH, Q2-NH, Q3-NH
+        [1, 2, 3].forEach(qi => {
+          const q = state.nh[qi];
+          const phOk = (n.feederPhase && n.feederPhase[qi]) ? n.feederPhase[qi].filter(Boolean).length : 0;
+          const isQF = fAct && fAct.nhQi === qi;
+          const colOut = isQF ? C_FLT : (phOk === 3 ? C_BT : (phOk > 0 ? C_WARN : C_OFF));
+          const curA = n.feederA ? n.feederA[qi] : 0;
+
+          this.setBlade(`u-blade-nh${qi}`, q.closed);
+          $(`u-line-q${qi}a`).setAttribute('stroke', cBusBT);
+          $(`u-line-q${qi}b`).setAttribute('stroke', colOut);
+          $(`u-arr-q${qi}`).setAttribute('fill', colOut);
+          this.setFlow(`u-flow-q${qi}`, showC && (phOk > 0 || isQF), !!isQF, isQF ? '#fca5a5' : '#a7f3d0');
+
+          const ampEl = $(`u-amp-q${qi}`);
+          ampEl.textContent = isQF ? 'FALLA!' : `${curA} A`;
+          ampEl.setAttribute('fill', isQF ? '#fca5a5' : (phOk === 3 ? '#a7f3d0' : (phOk > 0 ? '#fde68a' : '#64748b')));
+        });
+
+        // Chips individuales de los 12 fusibles NH (R / S / T)
+        state.nh.forEach((q, qi) => {
+          q.fuses.forEach((f, pi) => {
+            const boxEl = $(`u-fb-${qi}-${pi}`), txtEl = $(`u-ft-${qi}-${pi}`), ph = PHASE_NAMES[pi];
+            if (!boxEl || !txtEl) return;
+            boxEl.classList.remove('u-pulse');
+            if (f.removed) {
+              boxEl.setAttribute('fill', '#0f172a');
+              boxEl.setAttribute('stroke', '#64748b');
+              boxEl.setAttribute('stroke-dasharray', '3 2');
+              txtEl.setAttribute('fill', '#94a3b8');
+              txtEl.textContent = '⬜';
+            } else if (f.blown) {
+              boxEl.setAttribute('fill', '#7f1d1d');
+              boxEl.setAttribute('stroke', '#ef4444');
+              boxEl.removeAttribute('stroke-dasharray');
+              boxEl.classList.add('u-pulse');
+              txtEl.setAttribute('fill', '#fecaca');
+              txtEl.textContent = '🔥';
+            } else {
+              boxEl.setAttribute('fill', '#064e3b');
+              boxEl.setAttribute('stroke', '#34d399');
+              boxEl.removeAttribute('stroke-dasharray');
+              txtEl.setAttribute('fill', '#d1fae5');
+              txtEl.textContent = ph;
+            }
+          });
+        });
+
+        // Telemetría sincronizada
+        const vmt = $('sc-vmt').textContent, imt = $('sc-imt').textContent, ibt = $('sc-ibt').textContent;
+        $('u-val-vmt').textContent = vmt;
+        $('u-val-imt').textContent = imt;
+        $('u-val-ibt').textContent = ibt;
+        $('uni-live').textContent = `${vmt} · ${ibt}`;
+      }
+    };
+
+    /* ==================== 14. INICIALIZACIÓN Y RESIZE ==================== */
+    addEventListener('resize', () => {
+      camera.aspect = innerWidth / innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(innerWidth, innerHeight);
+      WinMgr.wins.forEach(w => WinMgr.clamp(w));
+      Unifilar.clamp();
+    });
+
+    function initApp() {
+      WinMgr.init();
+      Unifilar.init();
+      setCat('all');
+      solve();
+      snapPose();
+      // Abrir Unifilar integrado en modo miniatura sobre la parte inferior para apreciar el 3D y el esquema simultáneamente
+      Unifilar.open(true);
+      logSOE('Sistema SET 13,2/0,4 kV (630 kVA) + TGBT Full NH + Unifilar inicializado.', 'ok');
+      animate();
+    }
+
+    if (document.readyState === 'complete') initApp();
+    else window.onload = initApp;
+  })();
+  </script>
+</body>
+</html>

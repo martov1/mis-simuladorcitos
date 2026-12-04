@@ -1,0 +1,1518 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CT Interior 13,2/0,4 kV · 630 kVA · Simulador de Derrame de Aceite</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;600;700&display=swap">
+<style>
+:root{
+  --bg:rgba(240,244,247,.93);--fg:#15232e;--mut:#566975;--ln:#c3cfd8;
+  --ac:#f2b705;--ok:#16874a;--bd:#c93636;--wn:#a86a00;--oil:#b45309;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media(prefers-color-scheme:dark){
+  :root:not([data-theme=light]){
+    --bg:rgba(17,25,32,.92);--fg:#e5edf2;--mut:#8ea0ac;--ln:#2c3d49;
+    --ok:#3fcf82;--bd:#ff7b7b;--wn:#f2b705;--oil:#f59e0b;
+  }
+}
+:root[data-theme=dark]{
+  --bg:rgba(17,25,32,.92);--fg:#e5edf2;--mut:#8ea0ac;--ln:#2c3d49;
+  --ok:#3fcf82;--bd:#ff7b7b;--wn:#f2b705;--oil:#f59e0b;
+}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+html,body{
+  height:100%;margin:0;overflow:hidden;
+  font:14px/1.35 'Barlow Semi Condensed','Arial Narrow',system-ui,sans-serif;
+  color:var(--fg);background:#1b242c;
+}
+#c{position:fixed;inset:0;background:radial-gradient(circle at 60% 35%,#2f3e4d,#161f27 78%)}
+#c canvas{display:block;width:100%;height:100%}
+
+/* === Panel lateral izquierdo === */
+#ui{
+  position:fixed;left:8px;top:calc(8px + env(safe-area-inset-top,0px));
+  bottom:calc(8px + env(safe-area-inset-bottom,0px));
+  width:300px;overflow:auto;background:var(--bg);
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  border:1px solid var(--ln);border-radius:6px;padding:0 12px 14px;z-index:6;
+}
+.hz{
+  height:7px;margin:0 -12px 8px;
+  background:repeating-linear-gradient(135deg,#f2b705 0 9px,#1b1b1b 9px 18px);
+}
+h1{font-size:18px;margin:0;line-height:1.15}
+h2{font-size:14px;margin:13px 0 6px;padding-top:8px;border-top:1px solid var(--ln);letter-spacing:.2px}
+.sub{color:var(--mut);margin:2px 0 8px;font-size:12.5px}
+
+button{
+  font:inherit;color:var(--fg);background:transparent;
+  border:1px solid var(--ln);border-radius:4px;padding:5px 8px;
+  cursor:pointer;text-align:left;transition:border-color .15s,background .15s;
+}
+button:hover{border-color:var(--fg);background:rgba(128,150,165,.1)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
+.sw{display:flex;justify-content:space-between;align-items:center;width:100%;margin-bottom:4px}
+.sw b{font-weight:700}
+[data-s=ok]{--c:var(--ok)}[data-s=op]{--c:var(--wn)}[data-s=bd]{--c:var(--bd)}
+[data-s] b{color:var(--c)}
+
+/* Telemetría */
+#rd{display:grid;grid-template-columns:1fr 1fr;gap:2px 10px;margin:0}
+#rd dt{color:var(--mut);font-size:11.5px}
+#rd dd{margin:0 0 4px;font-weight:700;font-variant-numeric:tabular-nums;font-size:13.5px}
+.row{display:flex;flex-wrap:wrap;gap:4px}
+.row button{flex:1 1 46%}
+
+/* Banner de estado */
+#est{
+  display:block;padding:6px 8px;border-radius:4px;
+  font-size:14.5px;font-weight:700;color:#111;margin:4px 0 8px;text-align:center;
+}
+#est.ok{background:#3fcf82}#est.wn{background:#f2b705}#est.bd{background:#ff7b7b}
+
+/* Caja destacada de Derrame de Aceite */
+.oil-box{
+  border:1px solid rgba(242,183,5,.55);background:rgba(242,183,5,.08);
+  border-radius:6px;padding:8px;margin-top:6px;
+}
+.oil-box h2{margin:0 0 6px;padding:0;border:0;color:var(--oil)}
+.oil-bar{height:8px;background:rgba(128,150,165,.25);border-radius:4px;overflow:hidden;margin:4px 0 7px}
+.oil-fill{height:100%;width:0%;background:linear-gradient(90deg,#d97706,#b45309);transition:width .2s}
+.btn-danger{border-color:rgba(201,54,54,.6)}
+.btn-mit{border-color:rgba(22,135,74,.6)}
+
+#sq{
+  min-height:42px;padding:6px 8px;margin-top:6px;
+  border-left:4px solid var(--ac);background:rgba(128,150,165,.15);font-size:12.5px;
+}
+#lg{margin:0;padding:0;list-style:none;font-size:12px;max-height:145px;overflow:auto}
+#lg li{padding:2px 0;border-bottom:1px dashed rgba(128,150,165,.18)}
+#lg .f{color:var(--bd)}#lg .o{color:var(--ok)}#lg .s{color:var(--wn)}
+label{display:block;margin:3px 0;cursor:pointer}
+input[type=range]{width:100%}
+.lg{font-size:12px;color:var(--mut);margin:6px 0 0}
+
+/* Avisos toast, flash y etiquetas 3D */
+#ts{
+  position:fixed;left:50%;top:calc(12px + env(safe-area-inset-top,0px));
+  transform:translateX(-50%);background:#15232e;color:#fff;
+  padding:8px 14px;border-radius:4px;border-left:4px solid var(--ac);
+  opacity:0;transition:opacity .25s;pointer-events:none;
+  max-width:82vw;text-align:center;z-index:25;box-shadow:0 6px 20px rgba(0,0,0,.35);
+}
+#ts.on{opacity:1}
+#fl{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .4s;z-index:22}
+.lb{
+  position:fixed;left:0;top:0;pointer-events:none;font-size:11.5px;font-weight:600;
+  background:rgba(17,25,32,.86);color:#fff;padding:2px 6px;border-radius:3px;
+  white-space:nowrap;border:1px solid rgba(255,255,255,.15);z-index:4;
+}
+
+/* === Visor de diagrama unifilar y modo miniatura === */
+#uniBtn{width:100%;text-align:center;font-weight:700;margin-bottom:8px;border-color:var(--ac)}
+#uniBtn.on{background:var(--ac);color:#111}
+#uni{
+  position:fixed;left:316px;right:12px;
+  top:calc(12px + env(safe-area-inset-top,0px));
+  bottom:calc(12px + env(safe-area-inset-bottom,0px));
+  display:none;align-items:center;justify-content:center;pointer-events:none;z-index:10;
+}
+#uni.on{display:flex}
+.uni-card{
+  pointer-events:auto;width:100%;max-width:560px;max-height:100%;
+  display:flex;flex-direction:column;background:var(--bg);
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  border:1px solid var(--ln);border-radius:8px;overflow:hidden;
+  box-shadow:0 12px 32px rgba(0,0,0,.35);
+}
+.uni-hd{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:8px 12px;border-bottom:1px solid var(--ln);font-weight:700;font-size:14px;
+}
+.uni-hd small{font-weight:400;color:var(--mut);font-size:12px;display:block}
+.uni-acts{display:flex;gap:4px;flex-shrink:0}
+.uni-bd{padding:8px 10px;overflow:auto;display:flex;justify-content:center}
+#uniSvg{width:100%;height:auto;max-height:calc(100vh - 115px);display:block;user-select:none}
+#uniSvg text{font-family:inherit;fill:var(--fg)}
+#uniSvg .u-lbl{font-size:11.5px;font-weight:700}
+#uniSvg .u-sub{font-size:10.5px;fill:var(--mut)}
+#uniSvg .u-click,#uniSvg .u-ph{cursor:pointer}
+#uniSvg .u-hit{fill:transparent;stroke:transparent;stroke-width:1.5;transition:fill .15s,stroke .15s}
+#uniSvg .u-click:hover .u-hit{fill:rgba(242,183,5,.15);stroke:var(--ac)}
+#uniSvg .u-ph rect,#uniSvg .u-chip rect{fill:var(--bg);stroke:var(--ln);stroke-width:1.4}
+#uniSvg .u-ph text,#uniSvg .u-chip text{font-size:10.5px;font-weight:700;pointer-events:none}
+#uniSvg .u-ph:hover rect{stroke:var(--fg)}
+#uniSvg [data-s=ok] rect{stroke:var(--ok)}#uniSvg [data-s=ok] text{fill:var(--ok)}
+#uniSvg [data-s=op] rect{stroke:var(--wn)}#uniSvg [data-s=op] text{fill:var(--wn)}
+#uniSvg [data-s=bd] rect{stroke:var(--bd);fill:rgba(201,54,54,.15)}#uniSvg [data-s=bd] text{fill:var(--bd)}
+#uniSvg .u-bl,#uniSvg #u-pt-bl{transition:transform .22s ease}
+.uni-ft{
+  padding:6px 12px;border-top:1px solid var(--ln);font-size:11.5px;color:var(--mut);
+  display:flex;flex-wrap:wrap;gap:6px 12px;justify-content:center;
+}
+#uni.mini{
+  left:auto;top:auto;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));
+  width:320px;align-items:flex-end;justify-content:flex-end;
+}
+#uni.mini .uni-card{max-width:100%;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+#uni.mini .uni-hd{padding:5px 8px;font-size:12.5px}
+#uni.mini .uni-hd small,#uni.mini .uni-ft{display:none}
+#uni.mini .uni-bd{padding:4px 6px}
+#uni.mini #uniSvg{max-height:310px}
+
+@media(max-width:720px){
+  #ui{
+    left:0;right:0;width:auto;top:auto;
+    bottom:env(safe-area-inset-bottom,0px);height:45vh;
+    border-radius:10px 10px 0 0;
+  }
+  #uni{
+    left:8px;right:8px;top:calc(8px + env(safe-area-inset-top,0px));
+    bottom:calc(8px + env(safe-area-inset-bottom,0px));z-index:14;
+  }
+  #uniSvg{max-height:calc(100vh - 130px)}
+  #uni.mini{
+    left:auto;right:8px;top:calc(8px + env(safe-area-inset-top,0px));
+    bottom:auto;width:min(255px,68vw);align-items:flex-start;
+  }
+  #uni.mini #uniSvg{max-height:38vh}
+}
+</style>
+</head>
+<body>
+<div id="c"></div>
+<div id="fl"></div>
+<div id="ts"></div>
+
+<!-- Visor modal / miniatura del diagrama unifilar interactivo -->
+<div id="uni" role="dialog" aria-label="Diagrama unifilar interactivo">
+  <div class="uni-card">
+    <div class="uni-hd">
+      <div>Diagrama unifilar · CT Interior 13,2 / 0,4 kV · 630 kVA<small>Tocá cada aparato para maniobrar (o L1/L2/L3 en fusibles APR)</small></div>
+      <div class="uni-acts">
+        <button id="uniMini" style="padding:3px 8px;font-weight:700" title="Alternar vista miniatura">Miniatura</button>
+        <button id="uniClose" style="padding:3px 9px;font-weight:700" aria-label="Cerrar unifilar">✕</button>
+      </div>
+    </div>
+    <div class="uni-bd"><svg id="uniSvg" viewBox="0 0 500 545"></svg></div>
+    <div class="uni-ft">
+      <span><b style="color:#f59e0b">■</b> MT energizada</span>
+      <span><b style="color:#38bdf8">■</b> BT energizada</span>
+      <span><b style="color:#22c55e">■</b> PAT</span>
+      <span><b style="color:#ef4444">■</b> Falla / Disparo</span>
+      <span><b style="color:#64748b">■</b> Sin tensión</span>
+    </div>
+  </div>
+</div>
+
+<!-- Panel lateral de control -->
+<div id="ui">
+  <div class="hz"></div>
+  <h1>CT Interior 13,2 / 0,4 kV</h1>
+  <p class="sub">Cámara 630 kVA · Dyn11 · AEA 95401 / IEC 62271-200 · In MT 27,6 A · In BT 909 A</p>
+  <span id="est" class="ok">SERVICIO NORMAL</span>
+  <button id="uniBtn">Ver diagrama unifilar</button>
+
+  <dl id="rd">
+    <dt>Tensión MT</dt><dt>Corriente MT</dt>
+    <dd id="r1"></dd><dd id="r2"></dd>
+    <dt>Tensión BT (fase-neutro)</dt><dt>Corriente BT</dt>
+    <dd id="r3"></dd><dd id="r4"></dd>
+    <dt>Temp. Aceite</dt><dt>Nivel Aceite Trafo</dt>
+    <dd id="r5"></dd><dd id="r6"></dd>
+    <dt>Derrame en Fosa</dt><dt>Estado DGPT2</dt>
+    <dd id="r7"></dd><dd id="r8"></dd>
+  </dl>
+  <p class="lg">Ámbar: MT energizada · Celeste: BT energizada · Verde: PAT. Tocá los equipos en 3D o usá el panel.</p>
+
+  <h2>Maniobras</h2>
+  <div id="sw"></div>
+  <button id="rep" style="width:100%;margin-top:2px;font-weight:600">Reponer fusibles MT/NH y reset DGPT2</button>
+
+  <div class="oil-box">
+    <h2>Derrame de Aceite y Mitigación</h2>
+    <div style="display:flex;justify-content:space-between;font-size:12px">
+      <span id="leakLbl">Sin fuga activa</span>
+      <b id="pitPct">0 / 500 L</b>
+    </div>
+    <div class="oil-bar"><div id="pitBar" class="oil-fill"></div></div>
+    <div id="oilScen" class="row" style="margin-bottom:5px"></div>
+    <div id="oilMit" class="row"></div>
+  </div>
+
+  <h2>Carga del transformador</h2>
+  <input id="ld" type="range" min="0" max="150" value="65">
+  <div id="lv" style="font-size:12.5px"></div>
+
+  <h2>Secuencias guiadas</h2>
+  <div id="sqb" class="row"></div>
+  <div id="sq">Elegí una secuencia para recorrer cada paso operativo.</div>
+
+  <h2>Otras fallas eléctricas</h2>
+  <div id="fa" class="row"></div>
+
+  <h2>Vistas de cámara</h2>
+  <div id="cm" class="row"></div>
+
+  <h2>Opciones</h2>
+  <label><input type="checkbox" id="il" checked> Enclavamientos y disparo DGPT2</label>
+  <label><input type="checkbox" id="lb" checked> Etiquetas 3D</label>
+  <label><input type="checkbox" id="sn" checked> Sonido</label>
+
+  <h2>Registro de eventos</h2>
+  <ol id="lg"></ol>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+'use strict';
+
+const $=s=>document.querySelector(s), T=THREE, V=(x,y,z)=>new T.Vector3(x,y,z);
+const fx=n=>n.toFixed(1).replace('.',','), sum=a=>a.reduce((x,y)=>x+y,0);
+
+/* ============================================================================
+   1. ESTADO ELÉCTRICO, TÉRMICO Y DE DERRAME DE ACEITE
+   ============================================================================ */
+const OIL_MAX = 420; // Litros totales del transformador 630 kVA
+const PIT_MAX = 500; // Capacidad fosa colectora AEA 95401 (>100% del aceite)
+const IN_MT = 27.6;  // Corriente nominal MT 630 kVA / (sqrt(3)*13.2 kV)
+const IN_BT = 909;   // Corriente nominal BT 630 kVA / (sqrt(3)*0.4 kV)
+
+const S = {
+  IL: 1,                  // Celda Línea · Int-Secc SF6 (1=cerrado, 0=abierto)
+  IP: 1,                  // Celda Protección · Int-Secc SF6
+  F: ['c','c','c'],       // Fusibles MT APR 40A ('c'=cerrado, 'o'=abierto, 'b'=fundido)
+  PATP: 0,                // Secc. PAT Celda Protección (cables trafo)
+  IGBT: 1,                // Tablero BT · Interruptor Gral + NH
+  VENT: 0,                // Ventilación forzada de cámara
+  nh: [0,0,0],            // Fusibles NH 1000A fundidos
+  heat: [0,0,0],          // Calentamiento térmico NH (0-100%)
+  load: 0.65,             // Carga 0..1.5
+  T: 48,                  // Temperatura aceite °C
+  oil: OIL_MAX,           // Aceite actual en transformador (L)
+  pitOil: 0,              // Aceite acumulado en fosa colectora (L)
+  overflow: 0,            // Aceite desbordado al piso (>500 L)
+  leakType: null,         // null | 'valve' | 'fin' | 'internal'
+  leakRateLpm: 0,         // Tasa real mostrada (L/min)
+  leakSimLps: 0,          // Tasa acelerada simulación (L/s)
+  dgptAlarm: false,       // Alarma DGPT2 (Nivel <88% o T>=90°C)
+  dgptTrip: false,        // Disparo DGPT2 (Nivel <72% o T>=105°C o sobrepresión)
+  dgptReason: '',
+  pitSensor: false,       // Sensor de derrame en fosa (>2 L)
+  kitDeployed: false,     // Kit antiderrame desplegado
+  fireRisk: false,        // Conato de incendio / sobrecalentamiento extremo (>135°C)
+  co2Time: 0,             // Temporizador chorro CO2
+  fault: 0                // Falla eléctrica instantánea en curso
+};
+const t0 = performance.now();
+
+/* ============================================================================
+   2. ESCENA THREE.JS Y GEOMETRÍA DE LA CÁMARA TRANSFORMADORA
+   ============================================================================ */
+const R = new T.WebGLRenderer({antialias:true, alpha:true});
+R.setPixelRatio(Math.min(devicePixelRatio, 2));
+R.shadowMap.enabled = true;
+R.shadowMap.type = T.PCFSoftShadowMap;
+$('#c').appendChild(R.domElement);
+
+const sc = new T.Scene();
+const cam = new T.PerspectiveCamera(40, 1, 0.1, 120);
+
+// Iluminación interior industrial + luz de alarma
+sc.add(new T.HemisphereLight(0xeef5ff, 0x3b434d, 0.72));
+const mainLight = new T.DirectionalLight(0xfff4e0, 0.92);
+mainLight.position.set(5, 8.5, 6);
+mainLight.castShadow = true;
+mainLight.shadow.mapSize.set(1024, 1024);
+Object.assign(mainLight.shadow.camera, {left:-7, right:7, top:7, bottom:-5, near:1, far:28});
+sc.add(mainLight);
+
+const fillLight = new T.PointLight(0xdceeff, 0.55, 16);
+fillLight.position.set(-2.5, 4.1, 2.8);
+sc.add(fillLight);
+
+const alarmLight = new T.PointLight(0xff2222, 0, 12);
+alarmLight.position.set(0, 4.0, 0.5);
+sc.add(alarmLight);
+
+const arcLight = new T.PointLight(0xaee4ff, 0, 10);
+sc.add(arcLight);
+
+const fireLight = new T.PointLight(0xff5500, 0, 7);
+fireLight.position.set(0, 1.8, 0.4);
+sc.add(fireLight);
+
+// Helpers de construcción
+const mt = (c,r=0.7,m=0.1,extra={}) => new T.MeshStandardMaterial(Object.assign({color:c,roughness:r,metalness:m},extra));
+const box = (w,h,d,m,x,y,z,p=sc) => {
+  const o = new T.Mesh(new T.BoxGeometry(w,h,d), m);
+  o.position.set(x,y,z); o.castShadow = o.receiveShadow = true; p.add(o); return o;
+};
+const cyl = (a,b,h,m,x,y,z,p=sc,s=14) => {
+  const o = new T.Mesh(new T.CylinderGeometry(a,b,h,s), m);
+  o.position.set(x,y,z); o.castShadow = o.receiveShadow = true; p.add(o); return o;
+};
+const wire = (m,pts,r=0.028,p=sc) => {
+  const c = new T.CatmullRomCurve3(pts.map(q=>V(...q)));
+  const o = new T.Mesh(new T.TubeGeometry(c,20,r,7), m);
+  o.castShadow = true; p.add(o); return o;
+};
+const tex = (t,w,h,bg,fg,fs,bd=null) => {
+  const c = document.createElement('canvas'); c.width=w; c.height=h;
+  const g = c.getContext('2d');
+  g.fillStyle = bg; g.fillRect(0,0,w,h);
+  if(bd){ g.strokeStyle=bd; g.lineWidth=6; g.strokeRect(4,4,w-8,h-8); }
+  g.fillStyle = fg; g.font = '700 '+fs+'px "Barlow Semi Condensed",sans-serif';
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  t.split('|').forEach((l,i,a)=>g.fillText(l, w/2, h*(i+0.5)/a.length));
+  return new T.MeshBasicMaterial({map:new T.CanvasTexture(c)});
+};
+
+// Materiales principales
+const C = {
+  floor: mt(0x636b73, 0.85, 0.05),
+  wall:  mt(0xd4dae0, 0.9, 0.02),
+  zocalo:mt(0x88939e, 0.85, 0.05),
+  conc:  mt(0x7c8287, 0.9, 0.02),
+  steel: mt(0x8c9aa4, 0.45, 0.55),
+  cab:   mt(0xb9c2c9, 0.55, 0.25),
+  cabDk: mt(0x3a434c, 0.55, 0.35),
+  tank:  mt(0x5d7482, 0.5, 0.4),
+  dark:  mt(0x232930, 0.6, 0.2),
+  cu:    mt(0xb87333, 0.45, 0.75),
+  porc:  mt(0x7b472a, 0.35, 0.1),
+  cream: mt(0xefe6d2, 0.6, 0.05),
+  yel:   mt(0xf2b705, 0.5, 0.1),
+  red:   mt(0xc92a2a, 0.4, 0.2),
+  grn:   mt(0x22a858, 0.4, 0.2),
+  glass: new T.MeshPhysicalMaterial({color:0xcce8ff,transparent:true,opacity:0.24,roughness:0.1,metalness:0.1,depthWrite:false}),
+  oil:   new T.MeshStandardMaterial({color:0x8a4508,roughness:0.12,metalness:0.25,transparent:true,opacity:0.92})
+};
+
+// Materiales dinámicos de conductores
+const wm = () => mt(0x363d45, 0.5, 0.2);
+const mMT_in = wm(), mMT_bus = wm(), mMT_tr = [wm(),wm(),wm()];
+const mBT_in = [wm(),wm(),wm()], mBT_out = [wm(),wm(),wm()];
+const mN = mt(0x1f6fb2, 0.5), mPAT = mt(0x2fb344, 0.5);
+
+// Raycaster targets
+const H = [];
+const hit = (a,w,h,d,x,y,z,p=sc) => {
+  const o = box(w,h,d,C.dark,x,y,z,p); o.visible = false; o.userData.a = a; H.push(o); return o;
+};
+
+/* --- 2.1 RECINTO ARQUITECTÓNICO EN CORTE (CUTAWAY) --- */
+// Piso de hormigón industrial (9 x 6.4 m)
+box(9.2, 0.18, 6.4, C.floor, 0, -0.09, 0.4);
+// Franjas amarillas de seguridad perimetrales en zona de maniobra
+box(7.8, 0.01, 0.12, C.yel, 0, 0.008, 2.35);
+box(0.12, 0.01, 3.9, C.yel, -3.85, 0.008, 0.45);
+box(0.12, 0.01, 3.9, C.yel, 3.85, 0.008, 0.45);
+
+// Pared trasera (z = -2.6) y pared izquierda (x = -4.5)
+box(9.2, 4.4, 0.2, C.wall, 0, 2.2, -2.7);
+box(9.0, 1.1, 0.03, C.zocalo, 0, 0.55, -2.59);
+box(0.2, 4.4, 6.4, C.wall, -4.5, 2.2, 0.4);
+box(0.03, 1.1, 6.2, C.zocalo, -4.39, 0.55, 0.4);
+
+// Puerta metálica cortafuego en pared izquierda + cartel reglamentario
+box(0.08, 2.25, 1.25, mt(0x5c6770,0.6,0.3), -4.38, 1.125, 2.0);
+box(0.06, 0.06, 0.22, C.steel, -4.32, 1.05, 1.55); // manija
+box(0.02, 0.42, 0.65, tex('PELIGRO|ALTA TENSIÓN|13,2 kV',320,200,'#f2b705','#111',44,'#111'), -4.33, 1.65, 2.0);
+
+// Rejillas de ventilación natural (inferior y superior) + extractor rotatorio
+box(1.1, 0.55, 0.08, C.cabDk, 0.2, 0.48, -2.57);
+for(let i=0;i<5;i++) box(1.0, 0.03, 0.09, C.steel, 0.2, 0.28+i*0.1, -2.55);
+
+box(1.1, 0.6, 0.08, C.cabDk, 0.2, 3.65, -2.57);
+const fanGrp = new T.Group(); fanGrp.position.set(0.2, 3.65, -2.52); sc.add(fanGrp);
+cyl(0.24, 0.24, 0.06, C.dark, 0, 0, 0, fanGrp, 18).rotation.x = Math.PI/2;
+for(let i=0;i<4;i++){
+  const b = box(0.42, 0.07, 0.02, C.yel, 0, 0, 0.04, fanGrp);
+  b.rotation.z = i*Math.PI/4;
+}
+hit('VENT', 1.2, 0.7, 0.3, 0.2, 3.65, -2.5);
+
+// Luminarias LED en techo + baliza de alarma roja
+[-2.0, 0.2, 2.4].forEach(x=>{
+  box(1.2, 0.07, 0.22, C.cab, x, 4.3, -0.4);
+  box(1.1, 0.02, 0.16, new T.MeshBasicMaterial({color:0xf4fbff}), x, 4.25, -0.4);
+});
+const beaconMat = new T.MeshStandardMaterial({color:0x661111, emissive:0xff0000, emissiveIntensity:0});
+cyl(0.08, 0.09, 0.16, beaconMat, 0.2, 4.22, -2.45);
+
+// Barra equipotencial de PAT en pared trasera + bajadas
+box(6.4, 0.06, 0.03, C.cu, 0, 0.32, -2.56);
+[-2.7, -1.6, 0, 2.6].forEach(x=>wire(mPAT, [[x,0.32,-2.54],[x,0.06,-2.48]], 0.015));
+
+// Banqueta aislante 20 kV frente a celdas MT
+box(0.62, 0.05, 0.45, mt(0x2c3e50,0.7), -2.4, 0.24, 1.35);
+[[-0.25,-0.17],[0.25,-0.17],[-0.25,0.17],[0.25,0.17]].forEach(([dx,dz])=>
+  cyl(0.022, 0.028, 0.24, C.porc, -2.4+dx, 0.12, 1.35+dz)
+);
+
+// Matafuego CO2 rojo montado en pared trasera (derecha)
+const co2Grp = new T.Group(); co2Grp.position.set(1.75, 1.05, -2.44); sc.add(co2Grp);
+cyl(0.09, 0.09, 0.62, C.red, 0, 0, 0, co2Grp);
+cyl(0.04, 0.09, 0.12, C.red, 0, 0.36, 0, co2Grp);
+cyl(0.02, 0.02, 0.1, C.dark, 0, 0.45, 0, co2Grp);
+cyl(0.055, 0.02, 0.22, C.dark, 0.11, 0.22, 0.06, co2Grp).rotation.z = -0.35; // tobera CO2
+box(0.32, 0.24, 0.01, tex('MATAFUEGO|CO₂ · BC',192,144,'#c92a2a','#fff',36,'#fff'), 1.75, 1.72, -2.57);
+hit('CO2', 0.45, 0.95, 0.4, 1.75, 1.15, -2.4);
+
+/* --- 2.2 CELDAS DE MEDIA TENSIÓN SF6 (IZQUIERDA) --- */
+// Celda de Línea (CL) en x=-3.1 y Celda de Protección (CP) en x=-2.15
+const mkCell = (x, title, sub) => {
+  box(0.88, 2.05, 0.95, C.cab, x, 1.025, -1.55);
+  box(0.82, 0.42, 0.04, C.cabDk, x, 1.78, -1.06);
+  box(0.76, 0.28, 0.01, tex(title+'|'+sub,320,120,'#232c35','#f2b705',36), x, 1.82, -1.035);
+  // Manómetro SF6 verde
+  cyl(0.045, 0.045, 0.02, C.grn, x+0.28, 1.48, -1.06).rotation.x = Math.PI/2;
+  // Panel sinóptico
+  box(0.78, 0.62, 0.03, mt(0xe8edf2,0.5), x, 1.18, -1.06);
+};
+mkCell(-3.12, 'CELDA LÍNEA (CL)', 'SF₆ · 13,2 kV · 630 A');
+mkCell(-2.18, 'CELDA PROTECCIÓN (CP)', 'SF₆ + FUSIBLES APR 40 A');
+
+// LEDs VPIS en Celda Línea (L1/L2/L3 ámbar)
+const vpisMat = [0,1,2].map(()=>new T.MeshBasicMaterial({color:0xffa600}));
+vpisMat.forEach((m,i)=>cyl(0.018, 0.018, 0.02, m, -3.26+i*0.14, 1.48, -1.06).rotation.x = Math.PI/2);
+
+// Palancas animadas en celdas SF6: IL, IP, PATP
+const mkLever = (x,y,z,col,actId) => {
+  const g = new T.Group(); g.position.set(x,y,z); sc.add(g);
+  cyl(0.03, 0.03, 0.06, C.dark, 0, 0, 0, g).rotation.x = Math.PI/2;
+  box(0.035, 0.24, 0.035, col, 0, 0.11, 0.03, g);
+  box(0.06, 0.06, 0.06, C.dark, 0, 0.23, 0.03, g);
+  hit(actId, 0.42, 0.45, 0.35, x, y+0.08, z+0.05);
+  return g;
+};
+const levIL   = mkLever(-3.12, 1.12, -1.03, C.yel, 'IL');
+const levIP   = mkLever(-2.36, 1.12, -1.03, C.yel, 'IP');
+const levPATP = mkLever(-1.96, 1.12, -1.03, C.grn, 'PATP');
+
+// Ventanilla de fusibles MT APR (F0, F1, F2) en parte inferior de Celda Protección
+box(0.72, 0.56, 0.03, C.dark, -2.18, 0.46, -1.06);
+const aprMeshes = [0,1,2].map(i=>{
+  const x = -2.38 + i*0.2;
+  const tube = cyl(0.028, 0.028, 0.36, C.cream, x, 0.46, -1.03);
+  cyl(0.032, 0.032, 0.05, C.cu, x, 0.64, -1.03);
+  cyl(0.032, 0.032, 0.05, C.cu, x, 0.28, -1.03);
+  hit('F'+i, 0.18, 0.48, 0.25, x, 0.46, -1.0);
+  return tube;
+});
+
+// Cables subterráneos MT: acometida a CL y salida XLPE con terminales codo hacia el trafo
+wire(mMT_in, [[-3.12,0.02,-1.55],[-3.12,0.6,-1.55]], 0.035);
+wire(mMT_bus, [[-3.12,1.6,-1.55],[-2.18,1.6,-1.55]], 0.035);
+[-0.22, 0, 0.22].forEach((dz,i)=>{
+  const tx = -0.35 + i*0.35;
+  wire(mMT_tr[i], [
+    [-2.18+i*0.08, 0.12, -1.35],
+    [-1.4, 0.08, -1.15+dz*0.5],
+    [-1.05, 0.45, -0.55+dz*0.4],
+    [tx, 1.65, -0.32],
+    [tx, 1.98, -0.18]
+  ], 0.026);
+});
+
+/* --- 2.3 FOSA / CUBA COLECTORA DE CONTENCIÓN (AEA 95401) --- */
+// Ubicada en x=0, z=0.15. Borde elevado con frente transparente en corte para ver el aceite!
+const PIT_X = 0, PIT_Z = 0.15, PIT_W = 2.05, PIT_D = 1.45, PIT_H = 0.56;
+// Paredes trasera, izquierda, derecha y fondo de la fosa
+box(PIT_W+0.16, 0.08, PIT_D+0.16, C.conc, PIT_X, 0.04, PIT_Z);
+box(PIT_W+0.16, PIT_H, 0.1, C.conc, PIT_X, PIT_H/2, PIT_Z - PIT_D/2 - 0.03);
+box(0.1, PIT_H, PIT_D+0.06, C.conc, PIT_X - PIT_W/2 - 0.03, PIT_H/2, PIT_Z);
+box(0.1, PIT_H, PIT_D+0.06, C.conc, PIT_X + PIT_W/2 + 0.03, PIT_H/2, PIT_Z);
+// Frente transparente de inspección (vidrio/acrílico) + marco metálico
+box(PIT_W, PIT_H-0.06, 0.03, C.glass, PIT_X, PIT_H/2, PIT_Z + PIT_D/2 + 0.02);
+box(PIT_W+0.18, 0.05, 0.06, C.yel, PIT_X, PIT_H+0.01, PIT_Z + PIT_D/2 + 0.02);
+// Escala graduada 0-500 L pintada en pilar derecho de la fosa
+box(0.18, 0.46, 0.015, tex('500 L|375 L|250 L|125 L|0 L',110,260,'#1e293b','#f2b705',30), PIT_X + PIT_W/2 + 0.01, 0.28, PIT_Z + PIT_D/2 + 0.055);
+
+// Lecho de piedra partida / grava en el fondo de la fosa
+box(PIT_W-0.06, 0.07, PIT_D-0.06, mt(0x52575c, 0.98, 0.02), PIT_X, 0.1, PIT_Z);
+
+// Volumen dinámico de aceite dentro de la fosa (altura escalada de 0 a 0.38m)
+const pitLiquid = new T.Mesh(new T.BoxGeometry(PIT_W-0.04, 1, PIT_D-0.04), C.oil);
+pitLiquid.position.set(PIT_X, 0.14, PIT_Z);
+pitLiquid.scale.y = 0.001;
+pitLiquid.visible = false;
+sc.add(pitLiquid);
+
+// Charco brillante sobre la rejilla + charco de desborde en el piso (>500 L)
+const topPuddle = new T.Mesh(new T.CylinderGeometry(0.45, 0.5, 0.012, 20), C.oil);
+topPuddle.position.set(0.1, PIT_H+0.015, PIT_Z+0.15);
+topPuddle.scale.set(0.01, 1, 0.01);
+topPuddle.visible = false;
+sc.add(topPuddle);
+
+const overflowPuddle = new T.Mesh(new T.CylinderGeometry(1.1, 1.25, 0.01, 24), C.oil);
+overflowPuddle.position.set(0, 0.012, PIT_Z + PIT_D/2 + 0.65);
+overflowPuddle.scale.set(0.01, 1, 0.01);
+overflowPuddle.visible = false;
+sc.add(overflowPuddle);
+
+// Rejilla cortafuegos metálica (grating) + rieles IPN de apoyo del transformador
+for(let i=-8;i<=8;i++) box(0.025, 0.03, PIT_D, C.steel, PIT_X+i*0.12, PIT_H+0.01, PIT_Z);
+for(let j=-4;j<=4;j++) box(PIT_W, 0.02, 0.025, C.steel, PIT_X, PIT_H+0.01, PIT_Z+j*0.16);
+[-0.42, 0.42].forEach(z=>box(PIT_W+0.05, 0.08, 0.09, C.dark, PIT_X, PIT_H+0.06, PIT_Z+z));
+
+// Sensor de derrame en fosa (boya + baliza LED roja)
+cyl(0.02, 0.02, 0.48, C.steel, PIT_X-0.88, 0.34, PIT_Z+0.55);
+const pitLedMat = new T.MeshStandardMaterial({color:0x16a34a, emissive:0x16a34a, emissiveIntensity:0.5});
+cyl(0.045, 0.045, 0.09, pitLedMat, PIT_X-0.88, 0.62, PIT_Z+0.55);
+hit('FOSA', PIT_W, PIT_H+0.1, PIT_D, PIT_X, PIT_H/2, PIT_Z);
+
+/* --- 2.4 TRANSFORMADOR HERMÉTICO EN ACEITE 630 kVA --- */
+const TY = PIT_H + 0.1; // Base de ruedas/chasis sobre rieles (0.66 m)
+// Ruedas y perfil base
+[-0.55, 0.55].forEach(x=>[-0.42, 0.42].forEach(z=>cyl(0.06, 0.06, 0.05, C.dark, x, TY+0.06, PIT_Z+z).rotation.x=Math.PI/2));
+// Cuba principal
+box(1.52, 1.08, 0.86, C.tank, 0, TY+0.64, PIT_Z);
+box(1.60, 0.06, 0.94, C.tank, 0, TY+1.20, PIT_Z);
+// Aletas radiadoras corrugadas (ambos lados)
+for(let i=0;i<11;i++){
+  const x = -0.62 + i*0.124;
+  box(0.032, 0.92, 0.16, C.tank, x, TY+0.64, PIT_Z+0.51);
+  box(0.032, 0.92, 0.16, C.tank, x, TY+0.64, PIT_Z-0.51);
+}
+// Placa característica
+box(0.54, 0.28, 0.012, tex('630 kVA · Dyn11|13,2 / 0,4 kV|Aceite: 420 L',256,140,'#e2e8f0','#0f172a',30), 0.38, TY+0.84, PIT_Z+0.595);
+
+// Aisladores MT (traseros) y BT (lado derecho)
+[-0.35, 0, 0.35].forEach(x=>{
+  cyl(0.032, 0.052, 0.34, C.porc, x, TY+1.38, PIT_Z-0.25);
+  cyl(0.045, 0.045, 0.08, C.dark, x, TY+1.55, PIT_Z-0.25);
+});
+[-0.24, -0.08, 0.08, 0.24].forEach((z,i)=>{
+  cyl(0.025, 0.038, 0.22, i==3?mN:C.porc, 0.55, TY+1.32, PIT_Z+z);
+});
+
+// Relé DGPT2 en la tapa superior con visor de nivel transparente
+const dgptGrp = new T.Group(); dgptGrp.position.set(-0.56, TY+1.24, PIT_Z+0.26); sc.add(dgptGrp);
+cyl(0.085, 0.085, 0.24, C.glass, 0, 0.14, 0, dgptGrp);
+cyl(0.092, 0.092, 0.04, C.dark, 0, 0.26, 0, dgptGrp);
+cyl(0.092, 0.092, 0.04, C.dark, 0, 0.02, 0, dgptGrp);
+const dgptOilMesh = new T.Mesh(new T.CylinderGeometry(0.072, 0.072, 0.20, 14), C.oil);
+dgptOilMesh.position.y = 0.14;
+dgptGrp.add(dgptOilMesh);
+const dgptLedMat = new T.MeshStandardMaterial({color:0x22c55e, emissive:0x22c55e, emissiveIntensity:0.8});
+cyl(0.032, 0.032, 0.05, dgptLedMat, 0, 0.30, 0, dgptGrp);
+
+// Válvula de drenaje inferior (latón/rojo) y punto de rotura en aleta radiadora
+cyl(0.035, 0.035, 0.16, C.cu, -0.25, TY+0.22, PIT_Z+0.48).rotation.x = Math.PI/2;
+cyl(0.055, 0.055, 0.025, C.red, -0.25, TY+0.22, PIT_Z+0.57).rotation.x = Math.PI/2;
+hit('TRAFO', 1.65, 1.35, 1.15, 0, TY+0.7, PIT_Z);
+
+/* --- 2.5 TABLERO GENERAL DE BAJA TENSIÓN (TGBT - DERECHA) --- */
+box(1.15, 2.05, 0.72, C.cab, 2.75, 1.025, -0.75);
+box(1.06, 0.32, 0.03, tex('TABLERO BT (TGBT)|400 / 231 V · NH 1000 A',320,110,'#1e293b','#38bdf8',34), 2.75, 1.84, -0.38);
+// Palanca Interruptor General BT (IGBT)
+const levBT = mkLever(2.42, 1.25, -0.36, C.yel, 'IGBT');
+// 3 Fusibles NH 1000 A visibles con LEDs
+const nhLeds = [0,1,2].map(i=>{
+  const x = 2.68 + i*0.17;
+  box(0.1, 0.34, 0.05, C.cream, x, 1.18, -0.37);
+  box(0.11, 0.04, 0.06, C.steel, x, 1.35, -0.37);
+  box(0.11, 0.04, 0.06, C.steel, x, 1.01, -0.37);
+  const lm = new T.MeshBasicMaterial({color:0x22c55e});
+  cyl(0.018, 0.018, 0.02, lm, x, 1.44, -0.37).rotation.x = Math.PI/2;
+  return lm;
+});
+// Barra de neutro azul
+box(0.06, 0.42, 0.04, mN, 3.18, 1.18, -0.37);
+
+// Cables BT Trafo -> TGBT y salidas BT
+[-0.24, -0.08, 0.08, 0.24].forEach((z,i)=>{
+  const m = i<3 ? mBT_in[i] : mN;
+  wire(m, [[0.55,TY+1.42,PIT_Z+z],[1.25,TY+1.55,PIT_Z+z],[1.85,1.8,-0.55+i*0.08],[2.25,1.65,-0.65+i*0.08]], 0.025);
+  if(i<3) wire(mBT_out[i], [[2.68+i*0.17, 0.85, -0.55],[2.68+i*0.17, 0.05, -0.55]], 0.026);
+});
+
+/* --- 2.6 KIT ANTIDERRAME 3D (BARRERAS AMARILLAS + PAÑOS) --- */
+const kitGrp = new T.Group(); kitGrp.visible = false; sc.add(kitGrp);
+const boomMat = mt(0xfacc15, 0.85, 0.02);
+// Salchichas absorbentes rodeando el frente y costados de la fosa
+cyl(0.065, 0.065, 2.35, boomMat, PIT_X, 0.065, PIT_Z + PIT_D/2 + 0.22, kitGrp).rotation.z = Math.PI/2;
+cyl(0.065, 0.065, 1.75, boomMat, PIT_X - PIT_W/2 - 0.2, 0.065, PIT_Z+0.08, kitGrp).rotation.x = Math.PI/2;
+cyl(0.065, 0.065, 1.75, boomMat, PIT_X + PIT_W/2 + 0.2, 0.065, PIT_Z+0.08, kitGrp).rotation.x = Math.PI/2;
+// Paños oleofílicos absorbentes
+[[-0.5, 1.25], [0.4, 1.32], [0.0, 1.55]].forEach(([x,z])=>
+  box(0.45, 0.015, 0.35, mt(0xe2e8f0,0.95), x, 0.015, z, kitGrp)
+);
+
+/* --- 2.7 SISTEMAS DE PARTÍCULAS (ACEITE, HUMO, CO2, CHISPAS) --- */
+const mkParticles = (n, col, size, add=false) => {
+  const pos = new Float32Array(n*3).fill(-100);
+  const vel = new Float32Array(n*3);
+  const life = new Float32Array(n);
+  const geo = new T.BufferGeometry();
+  geo.setAttribute('position', new T.BufferAttribute(pos, 3));
+  const mat = new T.PointsMaterial({
+    size, color:col, transparent:true, opacity:0.88, depthWrite:false,
+    blending: add ? T.AdditiveBlending : T.NormalBlending
+  });
+  const pts = new T.Points(geo, mat);
+  sc.add(pts);
+  return {n, pos, vel, life, geo, idx:0};
+};
+const pOil   = mkParticles(180, 0xb45309, 0.075, false);
+const pSmoke = mkParticles(120, 0x334155, 0.32, false);
+const pCO2   = mkParticles(150, 0xf1f5f9, 0.26, false);
+const pSpark = mkParticles(100, 0xffd27a, 0.11, true);
+
+const emit = (P, x,y,z, vx,vy,vz, l) => {
+  const i = P.idx++ % P.n;
+  P.pos[i*3]=x; P.pos[i*3+1]=y; P.pos[i*3+2]=z;
+  P.vel[i*3]=vx; P.vel[i*3+1]=vy; P.vel[i*3+2]=vz;
+  P.life[i]=l;
+};
+
+/* ============================================================================
+   3. ETIQUETAS 3D FLOTANTES
+   ============================================================================ */
+const LB = [
+  ['Celda Línea SF₆ (IL)', V(-3.12, 2.25, -1.5)],
+  ['Celda Protección SF₆ (IP + APR)', V(-2.18, 2.25, -1.5)],
+  ['Trafo 630 kVA · Relé DGPT2', V(-0.1, 2.38, 0.2)],
+  ['Fosa Colectora (500 L · AEA 95401)', V(0, 0.65, 1.05)],
+  ['Tablero BT (TGBT · NH 1000 A)', V(2.75, 2.22, -0.75)],
+  ['Matafuego CO₂', V(1.75, 1.92, -2.4)]
+];
+LB.forEach(l=>{
+  const d = document.createElement('div');
+  d.className = 'lb'; d.textContent = l[0];
+  document.body.appendChild(d); l[2] = d;
+});
+
+/* ============================================================================
+   4. SONIDO, AVISOS Y REGISTRO
+   ============================================================================ */
+let AC, tsT;
+function snd(k){
+  if(!$('#sn').checked) return;
+  try{
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    const t = AC.currentTime, g = AC.createGain();
+    g.connect(AC.destination);
+    if(k==='arc' || k==='co2'){
+      const d = k==='co2' ? 0.7 : 0.4;
+      const b = AC.createBuffer(1, AC.sampleRate*d, AC.sampleRate), a = b.getChannelData(0);
+      for(let i=0;i<a.length;i++) a[i] = (Math.random()*2-1)*(1-i/a.length);
+      const s = AC.createBufferSource(); s.buffer=b; s.connect(g);
+      g.gain.value = k==='co2' ? 0.22 : 0.3; s.start();
+    } else if(k==='alarm'){
+      const o = AC.createOscillator(); o.type='sawtooth'; o.frequency.setValueAtTime(660,t);
+      o.frequency.setValueAtTime(880,t+0.12); o.connect(g);
+      g.gain.setValueAtTime(0.08,t); g.gain.exponentialRampToValueAtTime(0.001,t+0.28);
+      o.start(t); o.stop(t+0.3);
+    } else {
+      const o = AC.createOscillator(); o.type='square'; o.frequency.value=150; o.connect(g);
+      g.gain.setValueAtTime(0.09,t); g.gain.exponentialRampToValueAtTime(0.001,t+0.1);
+      o.start(t); o.stop(t+0.11);
+    }
+  }catch(e){}
+}
+const toast = m => { const e=$('#ts'); e.textContent=m; e.className='on'; clearTimeout(tsT); tsT=setTimeout(()=>e.className='', 3200); };
+const log = (m,c) => {
+  const l = document.createElement('li'); l.className = c||'';
+  l.textContent = ((performance.now()-t0)/1000|0)+' s · '+m;
+  $('#lg').prepend(l);
+  while($('#lg').children.length>45) $('#lg').lastChild.remove();
+};
+const warn = m => (toast(m), log(m,'s'), false);
+
+/* ============================================================================
+   5. MODELO ELÉCTRICO Y ENCLAVAMIENTOS IEC 62271-200
+   ============================================================================ */
+const mtBusLive = () => !!S.IL;
+const live = () => S.F.map(f => +(S.IL && S.IP && !S.PATP && f==='c'));
+const nL = () => sum(live());
+const vbt = () => {
+  const l = live(), n = nL();
+  if(n===3) return [231,231,231];
+  if(n===2){ const v=[115,115,115]; v[l.indexOf(0)]=231; return v; }
+  return [0,0,0];
+};
+const vd = () => vbt().map((v,i)=> S.IGBT && !S.nh[i] ? v : 0);
+const Ibt = () => vd().map(v => S.load * IN_BT * v / 231);
+const flow = () => vd().some(v=>v>0);
+
+let arcT = 0;
+const burst = p => {
+  for(let k=0;k<36;k++) emit(pSpark, p.x,p.y,p.z, (Math.random()-0.5)*4, Math.random()*3.5, (Math.random()-0.5)*4, 0.35+Math.random()*0.4);
+  arcT = 0.7; arcLight.position.copy(p); snd('arc');
+};
+
+function act(id, v){
+  const il = $('#il').checked;
+  if(id==='VENT'){
+    S.VENT = v ?? !S.VENT; snd('clk');
+    log('Ventilación forzada '+(S.VENT?'encendida':'apagada'),'o'); return true;
+  }
+  if(id==='CO2'){ return useCO2(); }
+  if(id==='FOSA'){ Object.assign(goal, CAM.fosa); return true; }
+  if(id==='TRAFO'){ Object.assign(goal, CAM.tr); return true; }
+
+  if(id==='IGBT'){
+    const cur = !!S.IGBT; v = v ?? !cur; if(v===cur) return true;
+    S.IGBT = +v; snd('clk');
+    log('Interruptor General BT '+(v?'cerrado':'abierto'),'o'); return true;
+  }
+  if(id==='IL'){
+    const cur = !!S.IL; v = v ?? !cur; if(v===cur) return true;
+    S.IL = +v; snd('clk');
+    log('Celda Línea SF₆ (IL) '+(v?'cerrada':'abierta'),'o'); return true;
+  }
+  if(id==='IP'){
+    const cur = !!S.IP; v = v ?? !cur; if(v===cur) return true;
+    if(v && il && S.PATP) return warn('Enclavamiento SF₆: retirá primero la PAT de Celda Protección (PATP).');
+    if(v && il && S.dgptTrip) return warn('Disparo DGPT2 enclavado: resolvé la falla/nivel y reseteá DGPT2.');
+    S.IP = +v; snd('clk');
+    log('Celda Protección SF₆ (IP) '+(v?'cerrada':'abierta'),'o');
+    if(v && S.PATP && S.IL){
+      burst(V(-2.18, 1.2, -1.0));
+      S.F = ['b','b','b'];
+      log('CORTOCIRCUITO: cierre de IP con PATP puesta. Fusibles APR fundidos.','f');
+    }
+    return true;
+  }
+  if(id==='PATP'){
+    const cur = !!S.PATP; v = v ?? !cur; if(v===cur) return true;
+    if(v && il && S.IP) return warn('Enclavamiento SF₆: abrí primero el interruptor IP antes de poner a tierra.');
+    S.PATP = +v; snd('clk');
+    log('Seccionador PAT Celda Protección '+(v?'cerrado (cables MT a tierra)':'abierto'),'o');
+    if(v && S.IP && S.IL){
+      burst(V(-2.18, 1.2, -1.0));
+      S.F = ['b','b','b'];
+      log('CORTOCIRCUITO: PATP cerrada con tensión en MT.','f');
+    }
+    return true;
+  }
+  if(id[0]==='F'){
+    const i = +id[1], cur = S.F[i];
+    v = v ?? (cur==='c'?'o':'c'); if(v===cur) return true;
+    if(il && (S.IP || !S.PATP)) return warn('Enclavamiento IEC 62271-200: para abrir el compartimento fusibles APR, IP debe estar ABIERTO y PATP CERRADO.');
+    S.F[i] = v; snd('clk');
+    log('Fusible MT APR L'+(i+1)+' '+(v==='c'?'colocado/cerrado':'retirado/abierto'),'o');
+    return true;
+  }
+}
+
+function actFGrp(){
+  const t = S.F.some(x=>x==='c') ? 'o' : 'c';
+  for(let i=0;i<3;i++) if(S.F[i]!==t && act('F'+i, t)===false) break;
+}
+
+/* ============================================================================
+   6. SIMULACIÓN DE DERRAME DE ACEITE Y RESPUESTA OPERATIVA
+   ============================================================================ */
+function startLeak(type){
+  if(type==='valve'){
+    S.leakType='valve'; S.leakRateLpm=15; S.leakSimLps=4.5;
+    log('FUGA DETECTADA: pérdida en válvula inferior de drenaje (15 L/min).','f');
+    toast('Fuga en válvula inferior (15 L/min): monitoreá la fosa y el DGPT2.');
+    Object.assign(goal, CAM.fosa);
+  } else if(type==='fin'){
+    S.leakType='fin'; S.leakRateLpm=60; S.leakSimLps=14.5;
+    log('DERRAME GRAVE: rotura de aleta radiadora (60 L/min).','f');
+    toast('¡Derrame severo en radiador! 60 L/min cayendo a la fosa.');
+    Object.assign(goal, CAM.fosa);
+  } else if(type==='internal'){
+    S.leakType='internal'; S.leakRateLpm=35; S.leakSimLps=9.5;
+    S.T = Math.max(S.T, 108);
+    triggerDGPT('Sobrepresión interna por arco en cuba');
+    burst(V(0, 1.5, 0.15));
+    log('FALLA INTERNA: sobrepresión en cuba + fuga de aceite (35 L/min).','f');
+    Object.assign(goal, CAM.tr);
+  }
+  snd('alarm');
+}
+
+function triggerDGPT(reason){
+  if(S.dgptTrip) return;
+  S.dgptTrip = true; S.dgptAlarm = true; S.dgptReason = reason;
+  snd('alarm');
+  log('DISPARO DGPT2 ('+reason+')','f');
+  if($('#il').checked && S.IP){
+    S.IP = 0; snd('clk');
+    log('Bobina de disparo DGPT2 abrió automáticamente la Celda Protección (IP).','o');
+    toast('DISPARO DGPT2: Celda MT abierta automáticamente por protección.');
+  } else if(!$('#il').checked){
+    toast('¡DGPT2 en disparo pero enclavamiento desactivado! Riesgo térmico extremo.');
+  }
+}
+
+function sealLeak(){
+  if(!S.leakType) return toast('No hay ninguna fuga activa para obturar.');
+  if(nL()>0 && $('#il').checked) return warn('Por seguridad, desenergizá el transformador (abrí IP y colocá PATP) antes de intervenir sobre la cuba.');
+  S.leakType = null; S.leakRateLpm = 0; S.leakSimLps = 0;
+  snd('clk');
+  log('Fuga obturada / válvula de drenaje cerrada correctamente.','o');
+  toast('Fuga detenida. Podés proceder a recuperar el aceite de la fosa.');
+  return true;
+}
+
+function toggleKit(){
+  S.kitDeployed = !S.kitDeployed;
+  kitGrp.visible = S.kitDeployed;
+  snd('clk');
+  log(S.kitDeployed ? 'Kit antiderrame desplegado (barreras absorbentes + paños).' : 'Kit antiderrame retirado.','o');
+  return true;
+}
+
+function recoverOil(){
+  if(S.leakType) return warn('Obturá primero la fuga antes de bombear y recuperar el aceite.');
+  if(nL()>0) return warn('Desenergizá el transformador antes de vaciar la fosa y reponer aceite.');
+  S.pitOil = 0; S.overflow = 0; S.oil = OIL_MAX;
+  S.pitSensor = false; S.fireRisk = false;
+  if(S.T > 70) S.T = 55;
+  snd('clk');
+  log('Aceite bombeado de fosa colectora y nivel del transformador repuesto al 100 % (420 L).','o');
+  toast('Fosa limpia y aceite del transformador repuesto (420 L).');
+  return true;
+}
+
+function useCO2(){
+  S.co2Time = 2.4;
+  snd('co2');
+  S.T = Math.max(40, S.T - 38);
+  S.fireRisk = false;
+  log('Extintor CO₂ accionado sobre transformador y fosa: temperatura reducida.','o');
+  toast('Chorro de CO₂ aplicado: conato sofocado.');
+  return true;
+}
+
+function resetProt(){
+  S.nh = [0,0,0]; S.heat = [0,0,0];
+  S.F = S.F.map(f=>f==='b'?'c':f);
+  if(S.oil/OIL_MAX < 0.74 || S.T >= 102){
+    toast('Fusibles repuestos, pero DGPT2 sigue bloqueado (nivel <74% o temp alta).');
+    log('Fusibles repuestos. DGPT2 no permite reset hasta normalizar nivel/temperatura.','s');
+  } else {
+    S.dgptTrip = false; S.dgptAlarm = false; S.dgptReason = '';
+    log('Fusibles MT/NH repuestos y relé DGPT2 reseteado.','o');
+    toast('Protecciones y DGPT2 normalizados.');
+  }
+  snd('clk');
+}
+
+/* ============================================================================
+   7. OTRAS FALLAS ELÉCTRICAS Y SECUENCIAS GUIADAS
+   ============================================================================ */
+function fault(k){
+  if(S.fault) return;
+  if(k==='sobre'){
+    S.load = 1.45; $('#ld').value = 145; ldl();
+    log('Sobrecarga sostenida al 145 % ('+Math.round(1.45*IN_BT)+' A BT).','f');
+    toast('Sobrecarga 145 %: suben la temperatura del aceite y los fusibles NH.');
+  } else if(k==='ccBT'){
+    if(!flow()) return toast('Cerrá IGBT con el transformador energizado.');
+    S.fault = k; burst(V(2.75, 1.2, -0.35));
+    log('Cortocircuito trifásico en barras TGBT: 21,5 kA.','f');
+    setTimeout(()=>{
+      S.nh = [1,1,1]; S.fault = 0; snd('clk');
+      log('Fusibles NH 1000 A fundidos: despeje selectivo en BT.','o');
+    }, 850);
+  } else if(k==='phase'){
+    const c = [0,1,2].filter(i=>S.F[i]==='c' && S.IL && S.IP);
+    if(!c.length) return toast('Necesitás fusibles APR cerrados con MT energizada.');
+    const i = c[Math.random()*c.length|0];
+    S.F[i] = 'b'; burst(V(-2.18, 0.5, -1.0));
+    log('Fusible MT APR L'+(i+1)+' fundido: falta de fase en MT.','f');
+  }
+}
+
+const SEQ = {
+  off: [
+    ['Regla 1 · Cortar BT', 'Abrir el Interruptor General BT (TGBT).', ()=>act('IGBT', false)],
+    ['Regla 1 · Cortar MT', 'Abrir interruptor SF₆ Celda Protección (IP).', ()=>act('IP', false)],
+    ['Regla 2 · Enclavar', 'Verificar apertura mecánica y enclavamiento SF₆.', ()=>(log('Enclavamiento mecánico SF₆ verificado','o'), true)],
+    ['Regla 3 · Verificar', 'Comprobar ausencia de tensión en bornes del trafo.', ()=>nL()?(warn('Tensión presente'),false):(log('Ausencia de tensión verificada','o'),true)],
+    ['Regla 4 · Poner a tierra', 'Cerrar seccionador PAT de Celda Protección (PATP).', ()=>act('PATP', true)],
+    ['Regla 5 · Señalizar', 'Zona de cámara asegurada para trabajos en trafo.', ()=>(log('Cámara en condición segura (5 reglas de oro)','o'), true)]
+  ],
+  on: [
+    ['Preparar', 'Verificar IGBT abierto y protecciones reseteadas.', ()=>(act('IGBT',false), resetProt(), !S.dgptTrip)],
+    ['Quitar PAT', 'Abrir seccionador PAT de Celda Protección (PATP).', ()=>act('PATP', false)],
+    ['Energizar MT', 'Cerrar Celda Línea (IL) y Celda Protección (IP).', ()=>(act('IL',true), act('IP',true))],
+    ['Verificar vacío', 'Comprobar 231 V fase-neutro en secundario.', ()=>(log('Vacío BT: '+vbt().join(' / ')+' V','o'), nL()===3)],
+    ['Dar servicio', 'Cerrar Interruptor General BT (IGBT).', ()=>act('IGBT', true)]
+  ],
+  oil: [
+    ['Paso 1 · Detectar', 'Se simula fuga en válvula y se enciende ventilación.', ()=>(!S.leakType && startLeak('valve'), act('VENT',true), true)],
+    ['Paso 2 · Cortar BT', 'Abrir Interruptor General BT para quitar carga.', ()=>act('IGBT', false)],
+    ['Paso 3 · Cortar MT', 'Abrir Celda Protección (IP) para desenergizar trafo.', ()=>act('IP', false)],
+    ['Paso 4 · Poner a tierra', 'Cerrar PATP para trabajar seguro sobre la cuba.', ()=>act('PATP', true)],
+    ['Paso 5 · Contener', 'Desplegar kit antiderrame y obturar la fuga.', ()=>(!S.kitDeployed && toggleKit(), sealLeak())],
+    ['Paso 6 · Recuperar', 'Bombear fosa colectora y reponer nivel de aceite.', ()=>recoverOil()]
+  ]
+};
+let sqT;
+function seq(k){
+  clearTimeout(sqT); const L = SEQ[k]; let i = 0;
+  (function st(){
+    if(i>=L.length){ $('#sq').textContent = 'Secuencia completada ✔'; return; }
+    const s = L[i++];
+    $('#sq').innerHTML = '<b>'+s[0]+'</b> · paso '+i+' de '+L.length+'<br>'+s[1];
+    log(s[0]+': '+s[1], 's');
+    if(s[2]()===false){ $('#sq').innerHTML += '<br><b>Secuencia detenida.</b>'; return; }
+    sqT = setTimeout(st, 2100);
+  })();
+}
+
+/* ============================================================================
+   8. INTERFAZ DE USUARIO Y BOTONERA
+   ============================================================================ */
+const mkBtns = (sel, arr, fn, cls='') => arr.forEach(([k,n])=>{
+  const b = document.createElement('button');
+  b.textContent = n; if(cls) b.className = cls;
+  b.onclick = () => fn(k);
+  $(sel).appendChild(b);
+});
+
+const SWL = [
+  ['IL',   'Celda Línea · Int-Secc SF₆'],
+  ['IP',   'Celda Protección · Int-Secc SF₆'],
+  ['F0',   'Fusible MT APR 40 A · L1'],
+  ['F1',   'Fusible MT APR 40 A · L2'],
+  ['F2',   'Fusible MT APR 40 A · L3'],
+  ['PATP', 'Secc. PAT Celda Protección'],
+  ['IGBT', 'Tablero BT · Int. Gral + NH'],
+  ['VENT', 'Ventilación forzada cámara']
+];
+SWL.forEach(([id,n])=>{
+  const b = document.createElement('button');
+  b.className = 'sw'; b.dataset.a = id;
+  b.innerHTML = '<span>'+n+'</span><b></b>';
+  b.onclick = () => act(id);
+  $('#sw').appendChild(b);
+});
+
+$('#rep').onclick = resetProt;
+
+mkBtns('#oilScen', [
+  ['valve', 'Fuga válvula inferior (15 L/min)'],
+  ['fin',   'Rotura aleta radiadora (60 L/min)'],
+  ['internal', 'Falla interna + sobrepresión DGPT2']
+], startLeak, 'btn-danger');
+
+mkBtns('#oilMit', [
+  ['seal', 'Obturar fuga / cerrar válvula'],
+  ['kit',  'Desplegar kit antiderrame'],
+  ['rec',  'Bombear y recuperar aceite'],
+  ['co2',  'Accionar extintor CO₂']
+], k => k==='seal'?sealLeak():k==='kit'?toggleKit():k==='rec'?recoverOil():useCO2(), 'btn-mit');
+
+mkBtns('#sqb', [
+  ['off', 'Fuera de servicio (5 reglas de oro)'],
+  ['on',  'Poner en servicio'],
+  ['oil', 'Protocolo ante derrame de aceite']
+], seq);
+
+mkBtns('#fa', [
+  ['ccBT',  'Cortocircuito en barras BT'],
+  ['sobre', 'Sobrecarga sostenida 145 %'],
+  ['phase', 'Falta de fase MT (fusible APR)']
+], fault);
+
+const CAM = {
+  g:    {tx:0,    ty:1.5, tz:0,    r:9.2, th:0.42, ph:1.22},
+  mt:   {tx:-2.6, ty:1.2, tz:-1.3, r:3.8, th:0.25, ph:1.38},
+  tr:   {tx:0,    ty:1.4, tz:0.15, r:4.0, th:0.45, ph:1.25},
+  fosa: {tx:0,    ty:0.55,tz:0.25, r:3.2, th:0.22, ph:1.32},
+  bt:   {tx:2.75, ty:1.2, tz:-0.6, r:3.6, th:-0.25,ph:1.38}
+};
+const goal = {...CAM.g}, cur = {...CAM.g};
+mkBtns('#cm', [
+  ['g',    'General cámara'],
+  ['mt',   'Celdas MT SF₆'],
+  ['tr',   'Trafo y DGPT2'],
+  ['fosa', 'Fosa y derrame'],
+  ['bt',   'Tablero BT (TGBT)']
+], k => Object.assign(goal, CAM[k]));
+
+const ldl = () => {
+  S.load = $('#ld').value / 100;
+  $('#lv').textContent = Math.round(S.load*100)+' % · '+Math.round(S.load*IN_BT)+' A nominales BT';
+};
+$('#ld').oninput = ldl; ldl();
+
+const sv = id => {
+  if(id==='IL')   return S.IL   ? ['Cerrado','ok'] : ['Abierto','op'];
+  if(id==='IP')   return S.IP   ? ['Cerrado','ok'] : (S.dgptTrip ? ['Disparado','bd'] : ['Abierto','op']);
+  if(id==='PATP') return S.PATP ? ['Cerrada','ok'] : ['Abierta','op'];
+  if(id==='IGBT') return S.IGBT ? ['Cerrado','ok'] : ['Abierto','op'];
+  if(id==='VENT') return S.VENT ? ['Encendida','ok'] : ['Apagada','op'];
+  return ({c:['Cerrado','ok'], o:['Abierto','op'], b:['Fundido','bd']})[S.F[+id[1]]];
+};
+
+function ui(){
+  SWL.forEach(([id])=>{
+    const b = $('[data-a='+id+']'), s = sv(id);
+    b.dataset.s = s[1]; b.lastChild.textContent = s[0];
+  });
+  const n = nL(), v = vd(), I = Ibt(), oilPct = Math.round(S.oil/OIL_MAX*100);
+  const fb = S.F.includes('b'), nh = S.nh.some(Boolean);
+  let e = 'SERVICIO NORMAL', c = 'ok';
+  if(S.fireRisk)                 { e = 'RIESGO INCENDIO / CONATO'; c = 'bd'; }
+  else if(S.fault)               { e = 'FALLA ELÉCTRICA EN CURSO'; c = 'bd'; }
+  else if(S.overflow > 0)        { e = 'DESBORDE DE FOSA COLECTORA'; c = 'bd'; }
+  else if(S.dgptTrip)            { e = 'DISPARO DGPT2 · BLOQUEADO'; c = 'bd'; }
+  else if(S.leakType)            { e = 'DERRAME DE ACEITE ACTIVO'; c = 'wn'; }
+  else if(S.dgptAlarm)           { e = 'ALARMA DGPT2'; c = 'wn'; }
+  else if(S.PATP && !n)          { e = 'ZONA SEGURA (PATP)'; c = 'ok'; }
+  else if(fb || nh)              { e = 'PROTECCIÓN ACTUADA'; c = 'wn'; }
+  else if(!n)                    { e = 'FUERA DE SERVICIO'; c = 'wn'; }
+  else if(n < 3)                 { e = 'FALTA DE FASE MT'; c = 'bd'; }
+  else if(!S.IGBT)               { e = 'TRAFO EN VACÍO'; c = 'ok'; }
+  else if(S.load > 1.1)          { e = 'SOBRECARGA'; c = 'wn'; }
+
+  $('#est').textContent = e; $('#est').className = c;
+  $('#r1').textContent = n ? '13,2 kV'+(n<3?' ('+n+'f)':'') : '0,0 kV';
+  $('#r2').textContent = S.fault==='ccBT' ? '650 A' : fx(n ? 0.6 + S.load*IN_MT*(sum(v)/693) : 0)+' A';
+  $('#r3').textContent = v.map(x=>x||'0').join(' · ')+' V';
+  $('#r4').textContent = S.fault==='ccBT' ? '21,5 kA' : Math.round(Math.max(...I))+' A';
+  $('#r5').textContent = Math.round(S.T)+' °C';
+  $('#r6').textContent = oilPct+' % ('+Math.round(S.oil)+' L)';
+  $('#r7').textContent = Math.round(S.pitOil)+' / '+PIT_MAX+' L';
+  $('#r8').textContent = S.dgptTrip ? 'DISPARO' : S.dgptAlarm ? 'ALARMA' : 'NORMAL';
+  $('#r8').style.color = S.dgptTrip ? 'var(--bd)' : S.dgptAlarm ? 'var(--wn)' : 'var(--ok)';
+
+  $('#leakLbl').textContent = S.leakType ? 'Fuga activa: '+S.leakRateLpm+' L/min' : (S.pitOil>0 ? 'Fuga detenida · Aceite en fosa' : 'Sin fuga activa');
+  $('#pitPct').textContent = Math.round(S.pitOil)+' / '+PIT_MAX+' L';
+  $('#pitBar').style.width = Math.min(100, S.pitOil/PIT_MAX*100)+'%';
+
+  if(uniEl.classList.contains('on')) updUni();
+}
+
+/* ============================================================================
+   9. DIAGRAMA UNIFILAR INTERACTIVO SVG (MODAL Y MINIATURA)
+   ============================================================================ */
+const uniEl=$('#uni'), uniBtn=$('#uniBtn'), uniMini=$('#uniMini'), uniSvg=$('#uniSvg');
+const mkGnd = (x,y) => `<line x1="${x}" y1="${y}" x2="${x}" y2="${y+16}" stroke="#22c55e" stroke-width="2"/><line x1="${x-9}" y1="${y+16}" x2="${x+9}" y2="${y+16}" stroke="#22c55e" stroke-width="2"/><line x1="${x-5}" y1="${y+20}" x2="${x+5}" y2="${y+20}" stroke="#22c55e" stroke-width="1.8"/><line x1="${x-2.5}" y1="${y+24}" x2="${x+2.5}" y2="${y+24}" stroke="#22c55e" stroke-width="1.5"/>`;
+
+uniSvg.innerHTML = `
+  <text x="235" y="18" text-anchor="middle" class="u-lbl">ACOMETIDA SUBTERRÁNEA MT · 13,2 kV</text>
+  <text id="u-t-in" x="235" y="32" text-anchor="middle" class="u-sub"></text>
+  <g id="u-w-in" stroke-linecap="round">
+    <line x1="130" y1="42" x2="340" y2="42" stroke-width="4"/>
+    <line x1="235" y1="42" x2="235" y2="62" stroke-width="2.6"/>
+  </g>
+
+  <!-- Celda Línea IL -->
+  <g class="u-click" data-ua="IL">
+    <rect class="u-hit" x="210" y="58" width="50" height="50" rx="6"/>
+    <circle cx="235" cy="62" r="3.5" fill="var(--fg)"/><circle cx="235" cy="102" r="3.5" fill="var(--fg)"/>
+    <g id="u-bl-IL" class="u-bl"><line x1="235" y1="102" x2="235" y2="62" stroke-width="2.8" stroke-linecap="round"/></g>
+  </g>
+  <text x="270" y="79" class="u-lbl">IL · Celda Línea SF₆</text>
+  <text id="u-st-IL" x="270" y="94" class="u-sub"></text>
+
+  <!-- Barra MT -->
+  <g id="u-w-bus" stroke-linecap="round">
+    <line x1="235" y1="102" x2="235" y2="128" stroke-width="2.6"/>
+    <line x1="160" y1="128" x2="310" y2="128" stroke-width="4"/>
+    <line x1="235" y1="128" x2="235" y2="146" stroke-width="2.6"/>
+  </g>
+
+  <!-- Celda Protección IP -->
+  <g class="u-click" data-ua="IP">
+    <rect class="u-hit" x="210" y="142" width="50" height="50" rx="6"/>
+    <circle cx="235" cy="146" r="3.5" fill="var(--fg)"/><circle cx="235" cy="186" r="3.5" fill="var(--fg)"/>
+    <g id="u-bl-IP" class="u-bl"><line x1="235" y1="186" x2="235" y2="146" stroke-width="2.8" stroke-linecap="round"/></g>
+  </g>
+  <text x="270" y="162" class="u-lbl">IP · Celda Protección SF₆</text>
+  <text id="u-st-IP" x="270" y="177" class="u-sub"></text>
+
+  <!-- Tramo IP -> Fusibles APR -->
+  <g id="u-w-apr" stroke-linecap="round"><line x1="235" y1="186" x2="235" y2="206" stroke-width="2.6"/></g>
+
+  <!-- Fusibles APR 40 A -->
+  <g class="u-click" data-ug="F">
+    <rect class="u-hit" x="212" y="202" width="46" height="54" rx="6"/>
+    <circle cx="235" cy="206" r="3.5" fill="var(--fg)"/><circle cx="235" cy="252" r="3.5" fill="var(--fg)"/>
+    <g id="u-bl-F" class="u-bl">
+      <line x1="235" y1="252" x2="235" y2="206" stroke-width="2.4"/>
+      <rect x="229" y="214" width="12" height="30" rx="2" fill="var(--bg)" stroke-width="2"/>
+      <line x1="235" y1="214" x2="235" y2="244" stroke-width="1.4"/>
+      <text id="u-fx-F" x="235" y="234" text-anchor="middle" font-size="13" font-weight="700" fill="#ef4444" style="display:none">✕</text>
+    </g>
+  </g>
+  <text x="270" y="216" class="u-lbl">Fusibles MT APR 40 A</text>
+  ${[0,1,2].map(i=>`<g class="u-ph" data-ua="F${i}" id="u-p-F${i}"><rect x="${270+i*24}" y="222" width="21" height="17" rx="3"/><text x="${280.5+i*24}" y="234" text-anchor="middle">L${i+1}</text></g>`).join('')}
+  <text id="u-st-F" x="270" y="251" class="u-sub"></text>
+
+  <!-- Tramo Cables MT Trafo + PATP -->
+  <g id="u-w-tr" stroke-linecap="round" fill="none">
+    <line x1="235" y1="252" x2="235" y2="318" stroke-width="2.6"/>
+    <line x1="235" y1="282" x2="178" y2="282" stroke-width="2.2"/>
+    <circle cx="235" cy="336" r="18" stroke-width="2.6"/>
+  </g>
+  <text x="235" y="340" text-anchor="middle" font-size="11" font-weight="700">Δ</text>
+
+  <!-- PATP -->
+  <g class="u-click" data-ua="PATP">
+    <rect class="u-hit" x="102" y="256" width="84" height="68" rx="6"/>
+    <text x="144" y="270" text-anchor="middle" class="u-lbl">PATP (Cables)</text>
+    <circle cx="178" cy="282" r="3.5" fill="var(--fg)"/><circle cx="140" cy="282" r="3.5" fill="#22c55e"/>
+    <line id="u-pt-bl" x1="140" y1="282" x2="178" y2="282" stroke="#22c55e" stroke-width="2.6" stroke-linecap="round"/>
+    ${mkGnd(140, 282)}
+    <text id="u-st-PATP" x="144" y="319" text-anchor="middle" class="u-sub"></text>
+  </g>
+
+  <!-- Relé DGPT2 + Línea punteada de disparo hacia IP -->
+  <path id="u-dgpt-line" d="M 305 330 L 385 330 L 385 166 L 262 166" fill="none" stroke="#64748b" stroke-width="1.6" stroke-dasharray="5 4"/>
+  <rect id="u-dgpt-box" x="295" y="305" width="112" height="58" rx="6" fill="var(--bg)" stroke="var(--ln)" stroke-width="1.8"/>
+  <text x="351" y="321" text-anchor="middle" class="u-lbl">RELÉ DGPT2</text>
+  <text id="u-dgpt-t1" x="351" y="336" text-anchor="middle" class="u-sub"></text>
+  <text id="u-dgpt-t2" x="351" y="351" text-anchor="middle" class="u-sub"></text>
+
+  <!-- Fosa Colectora de Aceite en el unifilar -->
+  <rect x="295" y="372" width="112" height="38" rx="5" fill="var(--bg)" stroke="var(--ln)" stroke-width="1.5"/>
+  <text x="351" y="385" text-anchor="middle" font-size="10" font-weight="700">FOSA ACEITE (500 L)</text>
+  <rect x="303" y="391" width="96" height="11" rx="2" fill="rgba(128,150,165,.22)"/>
+  <rect id="u-pit-bar" x="303" y="391" width="0" height="11" rx="2" fill="#d97706"/>
+  <text id="u-pit-txt" x="351" y="400" text-anchor="middle" font-size="9" font-weight="700">0 L</text>
+
+  <!-- Transformador 630 kVA -->
+  <text x="206" y="340" text-anchor="end" class="u-lbl">Trafo 630 kVA</text>
+  <text x="206" y="354" text-anchor="end" class="u-sub">13,2 / 0,4 kV · Dyn11</text>
+
+  <!-- Secundario BT -> IGBT + NH -->
+  <g id="u-w-bt1" stroke-linecap="round" fill="none">
+    <circle cx="235" cy="362" r="18" stroke-width="2.6"/>
+    <line x1="235" y1="380" x2="235" y2="412" stroke-width="2.6"/>
+  </g>
+  <text x="235" y="366" text-anchor="middle" font-size="11" font-weight="700">Yn</text>
+  <line x1="217" y1="362" x2="188" y2="362" stroke="#38bdf8" stroke-width="1.8"/><text x="202" y="357" font-size="10" font-weight="700">N</text>${mkGnd(188,362)}
+
+  <g class="u-click" data-ua="IGBT">
+    <rect class="u-hit" x="212" y="406" width="46" height="60" rx="6"/>
+    <circle cx="235" cy="412" r="3.5" fill="var(--fg)"/><circle cx="235" cy="460" r="3.5" fill="var(--fg)"/>
+    <g id="u-bl-BT" class="u-bl">
+      <line x1="235" y1="460" x2="235" y2="412" stroke-width="2.6"/>
+      <rect x="229" y="421" width="12" height="28" rx="2" fill="var(--bg)" stroke-width="2"/>
+      <line x1="235" y1="421" x2="235" y2="449" stroke-width="1.4"/>
+      <text id="u-fx-BT" x="235" y="440" text-anchor="middle" font-size="13" font-weight="700" fill="#ef4444" style="display:none">✕</text>
+    </g>
+  </g>
+  <text x="270" y="422" class="u-lbl">IGBT · TGBT + NH 1000 A</text>
+  ${[0,1,2].map(i=>`<g class="u-chip" id="u-p-NH${i}"><rect x="${270+i*24}" y="429" width="21" height="17" rx="3"/><text x="${280.5+i*24}" y="441" text-anchor="middle">L${i+1}</text></g>`).join('')}
+  <text id="u-st-BT" x="270" y="458" class="u-sub"></text>
+
+  <!-- Salidas BT -->
+  <g id="u-w-bt2" stroke-linecap="round">
+    <line x1="235" y1="460" x2="235" y2="496" stroke-width="2.6"/>
+    <line x1="120" y1="496" x2="350" y2="496" stroke-width="4"/>
+  </g>
+  <text x="235" y="516" text-anchor="middle" class="u-lbl">SALIDAS BT · 400 / 231 V</text>
+  <text id="u-t-bt" x="235" y="531" text-anchor="middle" class="u-sub"></text>
+`;
+
+const uCol = (id, c) => { const e = uniSvg.querySelector('#'+id); e.style.stroke = e.style.color = c; };
+function updUni(){
+  const OFF='#64748b', MTc='#f59e0b', BTc='#38bdf8', OK='#16a34a', BD='#ef4444', WN='#d97706';
+  const n = nL(), vb = vbt(), vdd = vd(), I = Ibt();
+
+  uCol('u-w-in', MTc);
+  uCol('u-w-bus', S.IL ? MTc : OFF);
+  uCol('u-w-apr', (S.IL && S.IP) ? MTc : OFF);
+  uCol('u-w-tr', n ? MTc : S.PATP ? '#22c55e' : OFF);
+  uCol('u-w-bt1', vb.some(v=>v>0) ? BTc : OFF);
+  uCol('u-w-bt2', S.fault==='ccBT' ? BD : flow() ? BTc : OFF);
+
+  const setBl = (id, closed, cx, cy, col) => {
+    const el = uniSvg.querySelector('#'+id);
+    el.setAttribute('transform', `rotate(${closed?0:-36} ${cx} ${cy})`);
+    el.style.stroke = col;
+  };
+  setBl('u-bl-IL', S.IL, 235, 102, S.IL?OK:OFF);
+  uniSvg.querySelector('#u-st-IL').textContent = S.IL ? 'Cerrado' : 'Abierto';
+
+  setBl('u-bl-IP', S.IP, 235, 186, S.dgptTrip?BD:(S.IP?OK:OFF));
+  uniSvg.querySelector('#u-st-IP').textContent = S.IP ? 'Cerrado' : (S.dgptTrip ? 'Disparado (DGPT2)' : 'Abierto');
+
+  const cl = S.F.filter(v=>v==='c').length, bl = S.F.filter(v=>v==='b').length;
+  uniSvg.querySelector('#u-bl-F').setAttribute('transform', `rotate(${cl===3?0:(cl===0?-36:-18)} 235 252)`);
+  uniSvg.querySelector('#u-bl-F').style.stroke = bl?BD:cl===3?OK:cl>0?WN:OFF;
+  uniSvg.querySelector('#u-fx-F').style.display = bl?'block':'none';
+  for(let i=0;i<3;i++) uniSvg.querySelector('#u-p-F'+i).dataset.s = S.F[i]==='c'?'ok':S.F[i]==='o'?'op':'bd';
+  uniSvg.querySelector('#u-st-F').textContent = bl ? `Fundido (${bl}/3)` : cl===3 ? 'Cerrado (3×)' : `Abierto (${3-cl}/3)`;
+
+  const ptBl = uniSvg.querySelector('#u-pt-bl');
+  ptBl.setAttribute('transform', `rotate(${S.PATP?0:-38} 140 282)`);
+  ptBl.style.stroke = S.PATP ? '#22c55e' : OFF;
+  uniSvg.querySelector('#u-st-PATP').textContent = S.PATP ? 'Cerrada' : 'Abierta';
+
+  // DGPT2 y Fosa
+  const dCol = S.dgptTrip ? BD : S.dgptAlarm ? WN : OK;
+  uniSvg.querySelector('#u-dgpt-box').style.stroke = dCol;
+  uniSvg.querySelector('#u-dgpt-line').style.stroke = S.dgptTrip ? BD : OFF;
+  uniSvg.querySelector('#u-dgpt-t1').textContent = `Nivel: ${Math.round(S.oil/OIL_MAX*100)}% · ${Math.round(S.T)} °C`;
+  uniSvg.querySelector('#u-dgpt-t2').textContent = S.dgptTrip ? 'DISPARO ACTIVO' : S.dgptAlarm ? 'ALARMA' : 'Normal';
+  uniSvg.querySelector('#u-pit-bar').setAttribute('width', Math.min(96, S.pitOil/PIT_MAX*96));
+  uniSvg.querySelector('#u-pit-txt').textContent = Math.round(S.pitOil)+' L';
+
+  // BT
+  const nhBl = S.nh.filter(Boolean).length;
+  setBl('u-bl-BT', S.IGBT, 235, 460, nhBl?BD:(S.IGBT?OK:OFF));
+  uniSvg.querySelector('#u-fx-BT').style.display = nhBl?'block':'none';
+  for(let i=0;i<3;i++) uniSvg.querySelector('#u-p-NH'+i).dataset.s = S.nh[i]?'bd':S.IGBT?'ok':'op';
+  uniSvg.querySelector('#u-st-BT').textContent = nhBl ? `NH fundido (${nhBl}/3)` : (S.IGBT ? 'Cerrado' : 'Abierto');
+
+  uniSvg.querySelector('#u-t-in').textContent = `13,2 kV · ${fx(n?0.6+S.load*IN_MT*(sum(vdd)/693):0)} A`;
+  uniSvg.querySelector('#u-t-bt').textContent = vdd.map(x=>x||'0').join(' · ')+` V · ${Math.round(Math.max(...I))} A`;
+}
+
+const toggleUniMini = v => {
+  const m = v===undefined ? !uniEl.classList.contains('mini') : v;
+  uniEl.classList.toggle('mini', m);
+  uniMini.textContent = m ? 'Ampliar' : 'Miniatura';
+};
+const toggleUni = v => {
+  const on = v===undefined ? !uniEl.classList.contains('on') : v;
+  uniEl.classList.toggle('on', on); uniBtn.classList.toggle('on', on);
+  uniBtn.textContent = on ? 'Ocultar diagrama unifilar' : 'Ver diagrama unifilar';
+  if(on) updUni();
+};
+uniBtn.onclick = () => toggleUni();
+uniMini.onclick = () => toggleUniMini();
+$('#uniClose').onclick = () => toggleUni(false);
+addEventListener('keydown', e => { if(e.key==='Escape' && uniEl.classList.contains('on')) toggleUni(false); });
+uniSvg.addEventListener('click', e => {
+  const t = e.target.closest('[data-ug],[data-ua]'); if(!t) return;
+  if(t.dataset.ug==='F') actFGrp(); else act(t.dataset.ua);
+  ui();
+});
+setInterval(ui, 120); ui();
+
+/* ============================================================================
+   10. CÁMARA ORBITAL Y RAYCASTER
+   ============================================================================ */
+const cv = R.domElement, P = new Map(), clamp = r => Math.min(18, Math.max(2.2, r));
+let mv = 0;
+cv.addEventListener('pointerdown', e => { cv.setPointerCapture(e.pointerId); P.set(e.pointerId, [e.clientX, e.clientY]); mv = 0; });
+cv.addEventListener('pointermove', e => {
+  if(!P.has(e.pointerId)) return;
+  const o = P.get(e.pointerId), dx = e.clientX-o[0], dy = e.clientY-o[1];
+  mv += Math.abs(dx)+Math.abs(dy);
+  if(P.size===1){
+    goal.th -= dx*0.006;
+    goal.ph = Math.min(1.52, Math.max(0.32, goal.ph - dy*0.006));
+  } else {
+    const q = [...P].find(([k])=>k!==e.pointerId)[1];
+    goal.r = clamp(goal.r * Math.hypot(o[0]-q[0], o[1]-q[1]) / Math.hypot(e.clientX-q[0], e.clientY-q[1]));
+  }
+  P.set(e.pointerId, [e.clientX, e.clientY]);
+});
+cv.addEventListener('pointerup', e => { P.delete(e.pointerId); if(mv<6) pick(e); });
+cv.addEventListener('pointercancel', e => P.delete(e.pointerId));
+cv.addEventListener('wheel', e => { e.preventDefault(); goal.r = clamp(goal.r*(1+e.deltaY*0.001)); }, {passive:false});
+
+const rc = new T.Raycaster(), m2 = new T.Vector2();
+function pick(e){
+  const r = cv.getBoundingClientRect();
+  m2.set((e.clientX-r.left)/r.width*2-1, -(e.clientY-r.top)/r.height*2+1);
+  rc.setFromCamera(m2, cam);
+  const h = rc.intersectObjects(H)[0];
+  if(h) act(h.object.userData.a);
+}
+
+const rs = () => {
+  const w = innerWidth, h = innerHeight, mob = w<=720;
+  R.setSize(w, h); cam.aspect = w/h;
+  cam.setViewOffset(w, h, mob?0:-145, mob?h*0.2:0, w, h);
+};
+addEventListener('resize', rs); rs();
+
+/* ============================================================================
+   11. BUCLE PRINCIPAL DE SIMULACIÓN Y ANIMACIÓN (60 FPS)
+   ============================================================================ */
+const lv = (m, on, mtk=1) => {
+  m.color.setHex(on ? (mtk?0xffa63a:0x5cc8ff) : 0x363d45);
+  m.emissive.setHex(on ? (mtk?0xff7a00:0x1688d6) : 0);
+  m.emissiveIntensity = on ? 0.75 : 0;
+};
+
+const stepParticles = (P, dt, grav) => {
+  for(let i=0;i<P.n;i++){
+    if(P.life[i]>0){
+      P.life[i] -= dt;
+      P.vel[i*3+1] += grav * dt;
+      for(let k=0;k<3;k++) P.pos[i*3+k] += P.vel[i*3+k] * dt;
+      if(P.life[i]<=0) P.pos[i*3+1] = -100;
+    }
+  }
+  P.geo.attributes.position.needsUpdate = true;
+};
+
+let last = performance.now();
+function loop(now){
+  requestAnimationFrame(loop);
+  const dt = Math.min((now - last)/1000, 0.05); last = now;
+
+  // 1. Interpolación suave de cámara
+  for(const k in goal) cur[k] += (goal[k]-cur[k]) * Math.min(1, dt*6);
+  const sp = Math.sin(cur.ph);
+  cam.position.set(
+    cur.tx + cur.r*sp*Math.sin(cur.th),
+    cur.ty + cur.r*Math.cos(cur.ph),
+    cur.tz + cur.r*sp*Math.cos(cur.th)
+  );
+  cam.lookAt(cur.tx, cur.ty, cur.tz);
+
+  // 2. Dinámica física del derrame de aceite
+  if(S.leakType && S.oil > 0){
+    const dOil = Math.min(S.oil, S.leakSimLps * dt);
+    S.oil -= dOil;
+    if(S.pitOil < PIT_MAX){
+      S.pitOil = Math.min(PIT_MAX, S.pitOil + dOil);
+    } else {
+      S.overflow += dOil;
+    }
+    if(!S.pitSensor && S.pitOil >= 2.5){
+      S.pitSensor = true; snd('alarm');
+      log('SENSOR DE FOSA: presencia de aceite dieléctrico detectada (>2 L).','f');
+    }
+    // Emitir gotas de aceite según tipo de fuga
+    const rate = S.leakType==='fin' ? 4 : 2;
+    for(let k=0;k<rate;k++){
+      if(S.leakType==='valve'){
+        emit(pOil, -0.25+(Math.random()-0.5)*0.04, TY+0.2, PIT_Z+0.57, (Math.random()-0.5)*0.15, -0.3, 0.15+Math.random()*0.15, 0.48);
+      } else {
+        emit(pOil, 0.12+(Math.random()-0.5)*0.08, TY+0.68, PIT_Z+0.59, (Math.random()-0.5)*0.45, -0.2, 0.45+Math.random()*0.35, 0.55);
+      }
+    }
+  }
+
+  // 3. Modelo térmico (degradado al bajar el nivel de aceite) y DGPT2
+  const n = nL(), oilFrac = S.oil / OIL_MAX;
+  const coolFactor = Math.max(0.22, oilFrac * oilFrac) * (S.VENT ? 1.25 : 1.0);
+  const targetT = n>=2 ? 34 + (S.IGBT ? (54 * S.load * S.load) / coolFactor : 8) : 28;
+  S.T += (targetT - S.T) * dt / (oilFrac < 0.7 ? 12 : 28);
+
+  // Comprobación DGPT2
+  if(!S.dgptAlarm && (oilFrac < 0.88 || S.T >= 90)){
+    S.dgptAlarm = true; snd('alarm');
+    log('ALARMA DGPT2: nivel de aceite < 88 % o temperatura >= 90 °C.','s');
+  }
+  if(!S.dgptTrip && (oilFrac < 0.72 || S.T >= 105)){
+    triggerDGPT(oilFrac < 0.72 ? 'Nivel crítico de aceite (<72 %)' : 'Sobretemperatura T2 (>=105 °C)');
+  }
+  S.fireRisk = S.T >= 135;
+
+  // Calentamiento fusibles NH
+  const I = Ibt();
+  for(let i=0;i<3;i++){
+    if(S.IGBT && !S.nh[i] && I[i] > 1000){
+      S.heat[i] += dt * 9 * ((I[i]/1000)**2 - 1);
+      if(S.heat[i] >= 100){
+        S.nh[i] = 1; burst(V(2.75, 1.2, -0.35));
+        log('Fusible NH L'+(i+1)+' fundido por sobrecarga sostenida.','f');
+      }
+    } else {
+      S.heat[i] = Math.max(0, S.heat[i] - dt*3.5);
+    }
+  }
+
+  // 4. Actualización visual 3D (aceite en fosa, DGPT2, conductores, palancas, humo, CO2)
+  const pitFrac = S.pitOil / PIT_MAX;
+  pitLiquid.visible = S.pitOil > 0.5;
+  if(pitLiquid.visible){
+    const h = Math.max(0.01, pitFrac * 0.39);
+    pitLiquid.scale.y = h;
+    pitLiquid.position.y = 0.135 + h/2;
+  }
+  topPuddle.visible = S.pitOil > 1;
+  if(topPuddle.visible){
+    const scP = Math.min(1.4, 0.25 + pitFrac * 1.15);
+    topPuddle.scale.set(scP, 1, scP);
+  }
+  overflowPuddle.visible = S.overflow > 0.5;
+  if(overflowPuddle.visible){
+    const scO = Math.min(1.6, 0.3 + S.overflow * 0.02);
+    overflowPuddle.scale.set(scO, 1, scO);
+  }
+
+  // Nivel en visor DGPT2
+  dgptOilMesh.scale.y = Math.max(0.05, oilFrac);
+  dgptOilMesh.position.y = 0.04 + 0.1 * Math.max(0.05, oilFrac);
+  const dColHex = S.dgptTrip ? 0xff2222 : S.dgptAlarm ? 0xf2b705 : 0x22c55e;
+  dgptLedMat.color.setHex(dColHex); dgptLedMat.emissive.setHex(dColHex);
+
+  // Sensor de fosa y baliza de alarma en techo
+  const blink = (Math.sin(now * 0.012) > 0);
+  const pitAlarmCol = S.pitSensor ? (blink ? 0xff1111 : 0x550000) : 0x16a34a;
+  pitLedMat.color.setHex(pitAlarmCol); pitLedMat.emissive.setHex(pitAlarmCol);
+
+  const critAlarm = S.dgptTrip || S.fireRisk || S.overflow > 0 || (S.leakType && S.pitSensor);
+  alarmLight.intensity = critAlarm && blink ? 1.8 : 0;
+  beaconMat.emissiveIntensity = critAlarm && blink ? 2.0 : 0;
+
+  // Humo y fuego si T > 100 °C
+  if(S.T > 100){
+    emit(pSmoke, (Math.random()-0.5)*0.9, TY+1.25, PIT_Z+(Math.random()-0.5)*0.5, (Math.random()-0.5)*0.3, 0.7+Math.random()*0.5, (Math.random()-0.5)*0.3, 1.4);
+  }
+  fireLight.intensity = S.fireRisk ? 2.5 + Math.random()*2.5 : 0;
+
+  // Chorro CO2
+  if(S.co2Time > 0){
+    S.co2Time -= dt;
+    for(let k=0;k<4;k++){
+      emit(pCO2, 1.6, 1.35, -2.1, -1.6+(Math.random()-0.5)*0.5, -0.25+(Math.random()-0.5)*0.3, 2.2+(Math.random()-0.5)*0.5, 0.9);
+    }
+  }
+
+  // Conductores energizados
+  const l = live(), vb = vbt(), vdd = vd();
+  lv(mMT_in, 1); lv(mMT_bus, S.IL);
+  for(let i=0;i<3;i++){
+    if(S.PATP && !l[i]){ mMT_tr[i].color.setHex(0x2fb344); mMT_tr[i].emissive.setHex(0x16a34a); mMT_tr[i].emissiveIntensity=0.4; }
+    else lv(mMT_tr[i], l[i]);
+    lv(mBT_in[i], vb[i]>0, 0);
+    lv(mBT_out[i], vdd[i]>0, 0);
+    aprMeshes[i].material = S.F[i]==='b' ? C.dark : S.F[i]==='o' ? C.steel : C.cream;
+    nhLeds[i].color.setHex(S.nh[i] ? 0xff3030 : 0x22c55e);
+  }
+  vpisMat.forEach(m => m.color.setHex(S.IL ? 0xffa600 : 0x333c45));
+
+  // Palancas y ventilador
+  levIL.rotation.z   += ((S.IL   ? -0.55 : 0.55) - levIL.rotation.z)   * Math.min(1, dt*10);
+  levIP.rotation.z   += ((S.IP   ? -0.55 : 0.55) - levIP.rotation.z)   * Math.min(1, dt*10);
+  levPATP.rotation.z += ((S.PATP ? -0.55 : 0.55) - levPATP.rotation.z) * Math.min(1, dt*10);
+  levBT.rotation.z   += ((S.IGBT ? -0.55 : 0.55) - levBT.rotation.z)   * Math.min(1, dt*10);
+  if(S.VENT) fanGrp.rotation.z -= dt * 10;
+
+  // Partículas y arco
+  stepParticles(pOil, dt, -9.2);
+  stepParticles(pSmoke, dt, 0.4);
+  stepParticles(pCO2, dt, -1.2);
+  stepParticles(pSpark, dt, -8.5);
+  arcT = Math.max(0, arcT - dt);
+  arcLight.intensity = arcT > 0 ? 2.5 + Math.random()*5 : 0;
+
+  // Etiquetas 3D proyectadas
+  const onLb = $('#lb').checked, w = innerWidth, h = innerHeight, mob = w<=720;
+  LB.forEach(([,p,d])=>{
+    const q = p.clone().project(cam), vis = onLb && q.z < 1;
+    d.style.display = vis ? 'block' : 'none';
+    if(vis) d.style.transform = `translate(${(q.x*0.5+0.5)*w+(mob?0:145)}px,${(-q.y*0.5+0.5)*h-(mob?h*0.2:0)}px) translate(-50%,-120%)`;
+  });
+
+  R.render(sc, cam);
+}
+
+window.onload = () => {
+  log('Cámara transformadora 630 kVA en servicio normal (65 % de carga).','o');
+  requestAnimationFrame(loop);
+};
+</script>
+</body>
+</html>
