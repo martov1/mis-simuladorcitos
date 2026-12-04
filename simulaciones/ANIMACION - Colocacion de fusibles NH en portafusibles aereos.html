@@ -3,1466 +3,712 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Simulador 3D — Colocación de Fusible NH en Portafusible Aéreo</title>
+  <title>Simulador 3D — Fusible NH en Portafusible Aéreo</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
   <style>
     * { box-sizing: border-box; }
-    html, body {
-      margin: 0;
-      padding: 0;
-      width: 100%;
-      height: 100%;
-      overflow: hidden;
-      background: #0b1120;
-      font-family: 'Inter', system-ui, -apple-system, sans-serif;
-      color: #f1f5f9;
-      user-select: none;
-    }
-    #canvas-container {
-      position: fixed;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      z-index: 1;
-    }
-    .glass {
-      background: rgba(15, 23, 42, 0.76);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      border: 1px solid rgba(148, 163, 184, 0.18);
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
-    }
-    .glass-light {
-      background: rgba(30, 41, 59, 0.72);
-      border: 1px solid rgba(148, 163, 184, 0.22);
-    }
-    /* Custom range slider */
-    input[type="range"].scrubber {
-      -webkit-appearance: none;
-      appearance: none;
-      width: 100%;
-      height: 6px;
-      background: rgba(148, 163, 184, 0.25);
-      border-radius: 999px;
-      outline: none;
-      cursor: pointer;
-    }
-    input[type="range"].scrubber::-webkit-slider-thumb {
-      -webkit-appearance: none;
-      appearance: none;
-      width: 18px;
-      height: 18px;
-      border-radius: 50%;
-      background: #38bdf8;
-      border: 2px solid #e0f2fe;
-      box-shadow: 0 0 12px rgba(56, 189, 248, 0.7);
-      cursor: pointer;
-      transition: transform 0.15s ease;
-    }
-    input[type="range"].scrubber::-webkit-slider-thumb:hover {
-      transform: scale(1.18);
-    }
-    input[type="range"].scrubber::-moz-range-thumb {
-      width: 18px;
-      height: 18px;
-      border-radius: 50%;
-      background: #38bdf8;
-      border: 2px solid #e0f2fe;
-      box-shadow: 0 0 12px rgba(56, 189, 248, 0.7);
-      cursor: pointer;
-    }
-    /* 3D Labels */
-    .label-3d {
-      position: absolute;
-      transform: translate(-50%, -50%);
-      pointer-events: none;
-      z-index: 15;
-      transition: opacity 0.2s ease;
-    }
-    .label-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 999px;
-      background: #38bdf8;
-      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.28), 0 0 10px #38bdf8;
-      display: inline-block;
-      margin-right: 6px;
-      flex-shrink: 0;
-    }
-    .label-tag {
-      display: inline-flex;
-      align-items: center;
-      padding: 4px 9px;
-      border-radius: 8px;
-      background: rgba(15, 23, 42, 0.86);
-      border: 1px solid rgba(56, 189, 248, 0.45);
-      color: #e2e8f0;
-      font-size: 11px;
-      font-weight: 600;
-      letter-spacing: 0.01em;
-      white-space: nowrap;
-      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
-    }
+    html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #87ceeb; font-family: 'Inter', sans-serif; color: #f1f5f9; user-select: none; }
+    #canvas-container { position: fixed; inset: 0; z-index: 1; }
+    .glass { background: rgba(15, 23, 42, 0.84); backdrop-filter: blur(12px); border: 1px solid rgba(148, 163, 184, 0.25); box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35); }
+    .glass-light { background: rgba(30, 41, 59, 0.78); border: 1px solid rgba(148, 163, 184, 0.22); }
     .mono { font-family: 'JetBrains Mono', monospace; }
-    /* Scrollbar for drawer */
-    .custom-scroll::-webkit-scrollbar { width: 6px; }
-    .custom-scroll::-webkit-scrollbar-track { background: transparent; }
-    .custom-scroll::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.3); border-radius: 999px; }
+    input[type="range"].scrubber { -webkit-appearance: none; width: 100%; height: 6px; background: rgba(148, 163, 184, 0.3); border-radius: 999px; outline: none; cursor: pointer; }
+    input[type="range"].scrubber::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%; background: #38bdf8; border: 2px solid #e0f2fe; box-shadow: 0 0 10px rgba(56, 189, 248, 0.8); }
+    .label-3d { position: absolute; transform: translate(-50%, -50%); pointer-events: none; z-index: 15; transition: opacity 0.15s; }
+    .label-tag { display: inline-flex; align-items: center; padding: 3px 8px; border-radius: 7px; background: rgba(15, 23, 42, 0.88); border: 1px solid rgba(56, 189, 248, 0.5); color: #f8fafc; font-size: 11px; font-weight: 600; white-space: nowrap; box-shadow: 0 4px 12px rgba(0,0,0,0.35); }
+    .label-dot { width: 7px; height: 7px; border-radius: 50%; background: #38bdf8; margin-right: 6px; box-shadow: 0 0 8px #38bdf8; }
+    .custom-scroll::-webkit-scrollbar { width: 5px; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.35); border-radius: 999px; }
   </style>
-
-  <!-- Importmap para Three.js y OrbitControls -->
   <script type="importmap">
-    {
-      "imports": {
-        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
-        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
-      }
-    }
+    { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }
   </script>
 </head>
 <body>
-  <!-- Contenedor WebGL -->
   <div id="canvas-container"></div>
-
-  <!-- Capa de Etiquetas 3D -->
   <div id="labels-layer" class="fixed inset-0 pointer-events-none z-10 overflow-hidden"></div>
 
   <!-- Barra Superior -->
   <header class="fixed top-3 left-3 right-3 z-20 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
-    <!-- Título -->
-    <div class="glass rounded-2xl px-4 py-2.5 flex items-center gap-3 pointer-events-auto">
-      <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-500 to-blue-600 flex items-center justify-center shadow-lg shadow-sky-500/25 flex-shrink-0">
-        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/>
-        </svg>
+    <div class="glass rounded-2xl px-3.5 py-2 flex items-center gap-3 pointer-events-auto">
+      <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-sky-500 to-blue-600 flex items-center justify-center shadow-md">
+        <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
       </div>
       <div>
-        <h1 class="text-sm sm:text-base font-bold text-slate-100 leading-tight">Seccionador Fusible Aéreo NH</h1>
-        <p class="text-[11px] sm:text-xs text-slate-400 leading-tight">Instalación en transformador de distribución BT · Fase S</p>
+        <h1 class="text-sm font-bold text-white leading-tight">Seccionador Fusible Aéreo NH</h1>
+        <p class="text-[11px] text-slate-300 leading-tight">Subestación Aérea MT/BT · Maniobra en Fase S</p>
       </div>
     </div>
 
-    <!-- Botones de Herramientas -->
     <div class="glass rounded-2xl p-1.5 flex flex-wrap items-center gap-1.5 pointer-events-auto">
-      <button id="btn-xray" class="px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all bg-slate-800/70 hover:bg-slate-700/80 text-slate-200 border border-slate-700/70" title="Ver interior del portafusible">
-        <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
-          <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
-        </svg>
-        <span>Rayos X</span>
-      </button>
-
-      <button id="btn-labels" class="px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all bg-sky-500/20 text-sky-300 border border-sky-400/40" title="Mostrar u ocultar etiquetas 3D">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"/>
-        </svg>
-        <span class="hidden sm:inline">Etiquetas 3D</span>
-      </button>
-
-      <button id="btn-cam-mode" class="px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all bg-sky-500/20 text-sky-300 border border-sky-400/40" title="Alternar entre Cámara Automática y Libre">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/>
-        </svg>
-        <span id="cam-mode-text">Cámara: Auto</span>
-      </button>
-
-      <button id="btn-reset-cam" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1 transition-all bg-slate-800/70 hover:bg-slate-700/80 text-slate-200 border border-slate-700/70" title="Restablecer vista">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
-        </svg>
-        <span class="hidden md:inline">Restablecer</span>
-      </button>
-
-      <button id="btn-info" class="px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-400/40" title="Ficha Técnica y Seguridad">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
-        </svg>
-        <span class="hidden sm:inline">Ficha y Seguridad</span>
-      </button>
+      <button id="btn-xray" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-800/80 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">👁️ Rayos X</button>
+      <button id="btn-labels" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-sky-500/25 text-sky-300 border border-sky-400/40 transition">🏷️ Etiquetas</button>
+      <button id="btn-cam-mode" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-sky-500/25 text-sky-300 border border-sky-400/40 transition">🎥 Cámara: Auto</button>
+      <button id="btn-reset-cam" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-800/80 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">↺ Vista</button>
+      <button id="btn-info" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-amber-500/25 hover:bg-amber-500/35 text-amber-300 border border-amber-400/40 transition">⚠️ Ficha y EPP</button>
     </div>
   </header>
 
-  <!-- Tarjeta de Descripción del Paso Actual -->
-  <aside id="step-card" class="fixed top-20 left-3 z-20 max-w-xs sm:max-w-sm glass rounded-2xl p-3.5 sm:p-4 pointer-events-auto transition-all">
-    <div class="flex items-center justify-between gap-2 mb-1.5">
-      <span id="step-badge" class="mono text-[11px] font-semibold px-2 py-0.5 rounded-md bg-sky-500/20 text-sky-300 border border-sky-400/30">PASO 1 / 6</span>
-      <span id="step-percent" class="mono text-[11px] text-slate-400">0%</span>
+  <!-- Tarjeta de Paso -->
+  <aside class="fixed top-20 left-3 z-20 max-w-xs sm:max-w-sm glass rounded-2xl p-3.5 pointer-events-auto">
+    <div class="flex items-center justify-between mb-1">
+      <span id="step-badge" class="mono text-[11px] font-semibold px-2 py-0.5 rounded bg-sky-500/25 text-sky-300 border border-sky-400/30">PASO 1 / 6</span>
+      <span id="step-percent" class="mono text-[11px] text-slate-300">0%</span>
     </div>
-    <h2 id="step-title" class="text-sm sm:text-base font-bold text-white mb-1">Apertura con pértiga aislante</h2>
-    <p id="step-desc" class="text-xs text-slate-300 leading-relaxed">
-      La pértiga engancha la anilla inferior y tira hacia abajo y afuera, venciendo la traba superior para abrir la tapa portafusible ~110° sobre la bisagra inferior.
-    </p>
+    <h2 id="step-title" class="text-sm font-bold text-white mb-1"></h2>
+    <p id="step-desc" class="text-xs text-slate-200 leading-relaxed"></p>
   </aside>
 
-  <!-- Panel Inferior de Controles de Reproducción -->
+  <!-- Panel Inferior -->
   <footer class="fixed bottom-3 left-3 right-3 z-20 flex justify-center pointer-events-none">
-    <div class="glass rounded-2xl p-3 sm:p-3.5 w-full max-w-4xl pointer-events-auto">
-      <!-- Scrubber y progreso -->
-      <div class="flex items-center gap-3 mb-2.5">
-        <span class="mono text-[11px] text-slate-400 w-9 text-right" id="time-start">0%</span>
-        <input id="scrubber" type="range" min="0" max="600" value="0" step="1" class="scrubber" aria-label="Línea de tiempo de la animación" />
-        <span class="mono text-[11px] text-slate-400 w-9" id="time-end">100%</span>
+    <div class="glass rounded-2xl p-3 w-full max-w-4xl pointer-events-auto">
+      <div class="flex items-center gap-3 mb-2">
+        <span class="mono text-[11px] text-slate-300 w-8 text-right">0%</span>
+        <input id="scrubber" type="range" min="0" max="600" value="0" class="scrubber" />
+        <span class="mono text-[11px] text-slate-300 w-8">100%</span>
       </div>
-
-      <!-- Botonera -->
       <div class="flex flex-wrap items-center justify-between gap-2">
-        <!-- Controles principales -->
         <div class="flex items-center gap-1.5">
-          <button id="btn-prev" class="p-2 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-200 border border-slate-700 transition" title="Paso anterior">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
-          </button>
-
-          <button id="btn-play" class="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-xs flex items-center gap-1.5 shadow-lg shadow-sky-500/25 transition">
-            <svg id="icon-play" class="w-4 h-4 hidden" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
-            <svg id="icon-pause" class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
-            <span id="play-text">Pausar</span>
-          </button>
-
-          <button id="btn-next" class="p-2 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-200 border border-slate-700 transition" title="Paso siguiente">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
-          </button>
+          <button id="btn-prev" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold border border-slate-700">◀</button>
+          <button id="btn-play" class="px-3.5 py-1.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-xs shadow-md">⏸ Pausar</button>
+          <button id="btn-next" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold border border-slate-700">▶</button>
         </div>
-
-        <!-- Botones directos de los 6 pasos -->
-        <div class="flex items-center gap-1 flex-wrap" id="step-buttons">
-          <button data-step="0" class="step-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold transition">1. Abrir</button>
-          <button data-step="1" class="step-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold transition">2. Desmontar</button>
-          <button data-step="2" class="step-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold transition">3. Fusible</button>
-          <button data-step="3" class="step-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold transition">4. Bisagra</button>
-          <button data-step="4" class="step-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold transition">5. Cerrar</button>
-          <button data-step="5" class="step-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold transition">6. Flujo</button>
-        </div>
-
-        <!-- Selector de velocidad -->
-        <div class="flex items-center gap-1 bg-slate-900/70 p-1 rounded-xl border border-slate-700/70">
-          <button data-speed="0.5" class="speed-btn px-2 py-1 rounded-lg text-[11px] font-semibold text-slate-400 hover:text-white transition">0.5x</button>
-          <button data-speed="1" class="speed-btn px-2 py-1 rounded-lg text-[11px] font-semibold bg-sky-500/25 text-sky-300 transition">1x</button>
-          <button data-speed="1.5" class="speed-btn px-2 py-1 rounded-lg text-[11px] font-semibold text-slate-400 hover:text-white transition">1.5x</button>
-        </div>
+        <div id="step-buttons" class="flex items-center gap-1 flex-wrap"></div>
+        <div id="speed-buttons" class="flex items-center gap-1 bg-slate-900/80 p-1 rounded-xl border border-slate-700"></div>
       </div>
     </div>
   </footer>
 
-  <!-- Panel Lateral Desplegable: Ficha Técnica y Seguridad -->
-  <div id="info-drawer" class="fixed top-0 right-0 h-full w-full max-w-md z-30 glass border-l border-slate-700/60 transform translate-x-full transition-transform duration-300 flex flex-col">
-    <div class="p-4 border-b border-slate-700/60 flex items-center justify-between">
-      <div class="flex items-center gap-2.5">
-        <span class="w-8 h-8 rounded-xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-amber-300">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-        </span>
-        <div>
-          <h3 class="text-sm font-bold text-white">Ficha Técnica y Seguridad</h3>
-          <p class="text-[11px] text-slate-400">Seccionadores Fusibles Aéreos NH (Bases APR)</p>
-        </div>
+  <!-- Panel Lateral Ficha Técnica -->
+  <div id="info-drawer" class="fixed top-0 right-0 h-full w-full max-w-md z-30 glass border-l border-slate-700 transform translate-x-full transition-transform duration-300 flex flex-col">
+    <div class="p-4 border-b border-slate-700 flex items-center justify-between">
+      <div>
+        <h3 class="text-sm font-bold text-white">Ficha Técnica y Seguridad (IEC 60269-2)</h3>
+        <p class="text-[11px] text-slate-400">Seccionadores Fusibles Aéreos NH (Bases APR)</p>
       </div>
-      <button id="btn-close-info" class="p-1.5 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white transition">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
-      </button>
+      <button id="btn-close-info" class="px-2.5 py-1 rounded-lg hover:bg-slate-800 text-slate-300 font-bold">✕</button>
     </div>
-
-    <div class="p-4 overflow-y-auto custom-scroll space-y-4 text-xs text-slate-300 leading-relaxed">
-      <section class="glass-light rounded-xl p-3.5">
-        <h4 class="text-sky-300 font-bold mb-1.5 flex items-center gap-1.5">
-          <span>1. Estándar IEC 60269-2 y Calibres NH</span>
-        </h4>
-        <p class="mb-2">
-          Los fusibles de cuchilla <strong>NH (Niederspannungs-Hochleistungs)</strong> cumplen la norma <strong>IEC 60269-2</strong> para baja tensión con alto poder de ruptura (hasta 120 kA en 500V~).
-        </p>
-        <ul class="space-y-1 text-slate-300 list-disc pl-4">
-          <li><strong>NH00:</strong> Hasta 160 A (acometidas y derivaciones).</li>
-          <li><strong>NH1:</strong> Hasta 250 A (salidas de BT en transformadores).</li>
-          <li><strong>NH2:</strong> Hasta 400 A (el más común en bases aéreas APR de 400A; en la simulación: <em>NH-2 250A gG</em>).</li>
-          <li><strong>NH3:</strong> Hasta 630 A (salidas principales de alta potencia).</li>
+    <div class="p-4 overflow-y-auto custom-scroll space-y-3 text-xs text-slate-200 leading-relaxed">
+      <div class="glass-light rounded-xl p-3">
+        <h4 class="text-sky-300 font-bold mb-1">1. Calibres estándar NH (500V~ / 120 kA)</h4>
+        <ul class="list-disc pl-4 space-y-1">
+          <li><strong>NH00:</strong> Hasta 160 A (acometidas).</li>
+          <li><strong>NH1:</strong> Hasta 250 A (salidas BT).</li>
+          <li><strong>NH2:</strong> Hasta 400 A (simulación: <em>NH-2 250A gG</em>).</li>
+          <li><strong>NH3:</strong> Hasta 630 A (salidas principales).</li>
         </ul>
-      </section>
-
-      <section class="glass-light rounded-xl p-3.5">
-        <h4 class="text-amber-300 font-bold mb-1.5">2. ¿Por qué cerrar en un solo golpe firme?</h4>
-        <p>
-          Al cerrar la tapa portafusible con la pértiga, el movimiento debe ser <strong>continuo, rápido y decidido</strong>. Si el operario duda o cierra lentamente, las cuchillas quedan muy cerca de las mordazas energizadas generando un <strong>arco eléctrico prolongado</strong>, lo que puede fundir los contactos de cobre, dañar la cámara apaga-chispas y provocar un cortocircuito fase-fase o quemaduras por fogonazo (<em>arc flash</em>).
-        </p>
-      </section>
-
-      <section class="glass-light rounded-xl p-3.5">
-        <h4 class="text-emerald-300 font-bold mb-1.5">3. EPP Obligatorio para la Maniobra</h4>
-        <ul class="space-y-1.5 list-disc pl-4">
-          <li><strong>Pértiga aislante (Hot Stick):</strong> Mantiene la distancia de seguridad y permite traccionar/empujar desde la anilla inferior.</li>
-          <li><strong>Guantes dieléctricos Clase 0 (1000V):</strong> Con sobreguante de cuero de protección mecánica.</li>
-          <li><strong>Casco dieléctrico y pantalla facial contra arco eléctrico</strong> (certificada cal/cm²).</li>
-          <li><strong>Ropa ignífuga</strong> (manga larga) y calzado dieléctrico.</li>
-          <li><strong>Verificación previa:</strong> Confirmar que la carga aguas abajo sea segura o seccionar sin carga cuando el portafusible no posea cámara de corte en carga.</li>
+      </div>
+      <div class="glass-light rounded-xl p-3">
+        <h4 class="text-amber-300 font-bold mb-1">2. Cierre en un solo golpe firme</h4>
+        <p>El cierre con pértiga debe ser rápido y continuo. Dudar genera un <strong>arco eléctrico prolongado</strong> que puede fundir las mordazas de cobre y provocar un fogonazo (<em>arc flash</em>).</p>
+      </div>
+      <div class="glass-light rounded-xl p-3">
+        <h4 class="text-emerald-300 font-bold mb-1">3. EPP Obligatorio</h4>
+        <ul class="list-disc pl-4 space-y-1">
+          <li><strong>Pértiga aislante</strong> y <strong>guantes dieléctricos Clase 0 (1000V)</strong> con sobreguante de cuero.</li>
+          <li><strong>Casco dieléctrico, pantalla facial anti-arco</strong>, ropa ignífuga y calzado dieléctrico.</li>
         </ul>
-      </section>
-
-      <section class="glass-light rounded-xl p-3.5">
-        <h4 class="text-slate-200 font-bold mb-1">Consejos de Navegación 3D</h4>
-        <p class="text-slate-400">
-          Arrastra con el mouse o dedo para rotar libremente, usa la rueda o pellizco para hacer zoom, y activa el <strong>Modo Rayos X</strong> para inspeccionar cómo las cuchillas encajan en las mordazas de cobre tipo lira.
-        </p>
-      </section>
+      </div>
     </div>
   </div>
 
-  <!-- Script Principal 3D -->
   <script type="module">
     import * as THREE from 'three';
     import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
-    // =========================================================================
-    // 1. CONFIGURACIÓN DE ESCENA, CÁMARA, RENDERER E ILUMINACIÓN
-    // =========================================================================
-    const container = document.getElementById('canvas-container');
-    const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x0b1222);
-    scene.fog = new THREE.FogExp2(0x0b1222, 0.018);
+    // --- HELPERS COMPACTOS ---
+    const $ = (id) => document.getElementById(id);
+    const v3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+    const clamp01 = (v) => Math.max(0, Math.min(1, v));
+    const easeInOut = (t) => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+    const easeOut = (t) => 1 - Math.pow(1 - t, 3);
+    const easeIn = (t) => t * t * t;
 
-    const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 150);
-    camera.position.set(5.2, 2.2, 8.8);
+    function mk(geo, mat, pos = [0, 0, 0], rot = [0, 0, 0], shadow = true) {
+      const m = new THREE.Mesh(geo, mat);
+      m.position.set(...pos); m.rotation.set(...rot);
+      if (shadow) { m.castShadow = true; m.receiveShadow = true; }
+      return m;
+    }
+    function grp(pos = [0, 0, 0], rot = [0, 0, 0]) {
+      const g = new THREE.Group();
+      g.position.set(...pos); g.rotation.set(...rot);
+      return g;
+    }
+
+    // --- ESCENA, CIELO CELESTE Y LUCES ---
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2(0xbbe1fa, 0.0085);
+
+    const skyMat = new THREE.ShaderMaterial({
+      side: THREE.BackSide, depthWrite: false,
+      uniforms: { topColor: { value: new THREE.Color(0x3898ec) }, horizonColor: { value: new THREE.Color(0xdbf0ff) } },
+      vertexShader: `varying vec3 vPos; void main(){ vPos = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
+      fragmentShader: `uniform vec3 topColor; uniform vec3 horizonColor; varying vec3 vPos;
+        void main(){ float h = clamp(normalize(vPos).y * 1.4, 0.0, 1.0); gl_FragColor = vec4(mix(horizonColor, topColor, pow(h, 0.7)), 1.0); }`
+    });
+    scene.add(new THREE.Mesh(new THREE.SphereGeometry(120, 24, 16), skyMat));
+
+    const camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, 0.1, 220);
+    camera.position.set(5.4, 2.4, 9.2);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-    renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(innerWidth, innerHeight);
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.18;
-    container.appendChild(renderer.domElement);
+    renderer.toneMappingExposure = 1.12;
+    $('canvas-container').appendChild(renderer.domElement);
 
     const controls = new OrbitControls(camera, renderer.domElement);
-    controls.enableDamping = true;
-    controls.dampingFactor = 0.06;
-    controls.minDistance = 2.2;
-    controls.maxDistance = 22;
-    controls.target.set(0, 0.4, 0.4);
+    controls.enableDamping = true; controls.dampingFactor = 0.06;
+    controls.minDistance = 2.2; controls.maxDistance = 32;
+    controls.target.set(0, 0.6, 0.2);
 
-    // Iluminación de 3 puntos + hemisférica para máximo relieve en piezas negras
-    const hemiLight = new THREE.HemisphereLight(0xcbe5ff, 0x1e293b, 0.95);
-    scene.add(hemiLight);
+    scene.add(new THREE.HemisphereLight(0xe0f2fe, 0x4d7c3f, 1.15));
+    const sunLight = new THREE.DirectionalLight(0xfffbeb, 2.25);
+    sunLight.position.set(9, 16, 11);
+    sunLight.castShadow = true;
+    sunLight.shadow.mapSize.set(2048, 2048);
+    Object.assign(sunLight.shadow.camera, { near: 1, far: 55, left: -16, right: 16, top: 16, bottom: -16 });
+    sunLight.shadow.bias = -0.0005;
+    scene.add(sunLight);
 
-    // Key Light (principal cálida/neutra)
-    const keyLight = new THREE.DirectionalLight(0xfff6e8, 2.1);
-    keyLight.position.set(7, 11, 9);
-    keyLight.castShadow = true;
-    keyLight.shadow.mapSize.set(2048, 2048);
-    keyLight.shadow.camera.near = 1;
-    keyLight.shadow.camera.far = 35;
-    keyLight.shadow.camera.left = -8;
-    keyLight.shadow.camera.right = 8;
-    keyLight.shadow.camera.top = 8;
-    keyLight.shadow.camera.bottom = -8;
-    keyLight.shadow.bias = -0.0005;
-    scene.add(keyLight);
-
-    // Fill Light (relleno frío azulado para resaltar contornos oscuros)
-    const fillLight = new THREE.DirectionalLight(0x7dd3fc, 1.05);
-    fillLight.position.set(-8, 4, 6);
+    const fillLight = new THREE.DirectionalLight(0xbae6fd, 0.85);
+    fillLight.position.set(-9, 5, 7);
     scene.add(fillLight);
 
-    // Rim Light (contraluz para separar siluetas del fondo)
-    const rimLight = new THREE.DirectionalLight(0x93c5fd, 1.35);
-    rimLight.position.set(-2, 6, -9);
-    scene.add(rimLight);
-
-    // Luz puntual sutil cerca de las mordazas para iluminar el interior en Rayos X y apertura
-    const internalLight = new THREE.PointLight(0xffe4b5, 0.7, 5);
-    internalLight.position.set(0, 0.6, 1.8);
-    scene.add(internalLight);
-
-    // =========================================================================
-    // 2. TEXTURAS PROCEDURALES Y MATERIALES PBR
-    // =========================================================================
-    function createFuseLabelTexture() {
-      const canvas = document.createElement('canvas');
-      canvas.width = 512;
-      canvas.height = 512;
-      const ctx = canvas.getContext('2d');
-
-      // Fondo cerámico blanco marfil
-      ctx.fillStyle = '#f3efe6';
-      ctx.fillRect(0, 0, 512, 512);
-
-      // Textura sutil cerámica
-      ctx.fillStyle = 'rgba(0,0,0,0.02)';
-      for (let i = 0; i < 400; i++) {
-        ctx.fillRect(Math.random() * 512, Math.random() * 512, 2, 2);
-      }
-
-      // Franja superior decorativa
-      ctx.fillStyle = '#0f172a';
-      ctx.fillRect(36, 44, 440, 10);
-
-      // Marca / Código
-      ctx.fillStyle = '#0f172a';
-      ctx.font = 'bold 54px Inter, sans-serif';
+    // --- TEXTURAS Y MATERIALES ---
+    function makeFuseTex() {
+      const c = document.createElement('canvas'); c.width = c.height = 512;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#f3efe6'; ctx.fillRect(0, 0, 512, 512);
+      ctx.fillStyle = '#0f172a'; ctx.fillRect(36, 44, 440, 10);
       ctx.textAlign = 'center';
-      ctx.fillText('NH-2', 256, 130);
-
-      // Corriente nominal destacada
-      ctx.fillStyle = '#b91c1c';
-      ctx.font = 'bold 84px Inter, sans-serif';
-      ctx.fillText('250A', 256, 235);
-
-      // Tensión y categoría
-      ctx.fillStyle = '#1e293b';
-      ctx.font = 'bold 40px JetBrains Mono, monospace';
-      ctx.fillText('500V~  gG', 256, 305);
-
-      // Poder de ruptura y norma
-      ctx.fillStyle = '#334155';
-      ctx.font = '600 30px Inter, sans-serif';
-      ctx.fillText('120 kA  |  IEC 60269', 256, 365);
-
-      // Símbolo de fusible simple
-      ctx.strokeStyle = '#0f172a';
-      ctx.lineWidth = 5;
-      ctx.beginPath();
-      ctx.moveTo(156, 425);
-      ctx.lineTo(356, 425);
-      ctx.stroke();
-      ctx.fillStyle = '#f3efe6';
-      ctx.fillRect(216, 405, 80, 40);
-      ctx.strokeRect(216, 405, 80, 40);
-
-      const tex = new THREE.CanvasTexture(canvas);
-      tex.colorSpace = THREE.SRGBColorSpace;
-      tex.anisotropy = 8;
-      return tex;
+      ctx.font = 'bold 54px Inter, sans-serif'; ctx.fillText('NH-2', 256, 130);
+      ctx.fillStyle = '#b91c1c'; ctx.font = 'bold 84px Inter, sans-serif'; ctx.fillText('250A', 256, 235);
+      ctx.fillStyle = '#1e293b'; ctx.font = 'bold 40px monospace'; ctx.fillText('500V~  gG', 256, 305);
+      ctx.font = '600 30px Inter, sans-serif'; ctx.fillText('120 kA | IEC 60269', 256, 365);
+      ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.moveTo(156, 425); ctx.lineTo(356, 425); ctx.stroke();
+      ctx.fillStyle = '#f3efe6'; ctx.fillRect(216, 405, 80, 40); ctx.strokeRect(216, 405, 80, 40);
+      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
     }
 
-    function createConcreteTexture() {
-      const canvas = document.createElement('canvas');
-      canvas.width = 256;
-      canvas.height = 256;
-      const ctx = canvas.getContext('2d');
-      ctx.fillStyle = '#64748b';
-      ctx.fillRect(0, 0, 256, 256);
-      for (let i = 0; i < 3500; i++) {
-        const v = 80 + Math.floor(Math.random() * 60);
-        ctx.fillStyle = `rgb(${v},${v + 4},${v + 10})`;
-        ctx.fillRect(Math.random() * 256, Math.random() * 256, 2, 2);
+    function makeConcreteTex() {
+      const c = document.createElement('canvas'); c.width = c.height = 128;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#9ca3af'; ctx.fillRect(0, 0, 128, 128);
+      for (let i = 0; i < 1200; i++) {
+        const v = 135 + Math.floor(Math.random() * 45);
+        ctx.fillStyle = `rgb(${v},${v},${v + 4})`;
+        ctx.fillRect(Math.random() * 128, Math.random() * 128, 2, 2);
       }
-      const tex = new THREE.CanvasTexture(canvas);
-      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-      tex.repeat.set(2, 6);
-      return tex;
+      const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(2, 6); return t;
     }
 
-    const materials = {
-      polyamideBase: new THREE.MeshStandardMaterial({
-        color: 0x1e242c,
-        roughness: 0.52,
-        metalness: 0.12,
-        transparent: true,
-        opacity: 1.0
-      }),
-      polyamideCover: new THREE.MeshStandardMaterial({
-        color: 0x232a34,
-        roughness: 0.46,
-        metalness: 0.15,
-        transparent: true,
-        opacity: 1.0
-      }),
-      polyamideStatic: new THREE.MeshStandardMaterial({
-        color: 0x1b2028,
-        roughness: 0.55,
-        metalness: 0.1
-      }),
-      copper: new THREE.MeshStandardMaterial({
-        color: 0xd97742,
-        roughness: 0.28,
-        metalness: 0.88
-      }),
-      bronzeSpring: new THREE.MeshStandardMaterial({
-        color: 0xc28f4a,
-        roughness: 0.35,
-        metalness: 0.82
-      }),
-      silverMetal: new THREE.MeshStandardMaterial({
-        color: 0xdbe4ee,
-        roughness: 0.22,
-        metalness: 0.92
-      }),
-      galvanizedSteel: new THREE.MeshStandardMaterial({
-        color: 0x94a3b8,
-        roughness: 0.42,
-        metalness: 0.72
-      }),
-      transformerTank: new THREE.MeshStandardMaterial({
-        color: 0x475569,
-        roughness: 0.5,
-        metalness: 0.45
-      }),
-      ceramicInsulator: new THREE.MeshStandardMaterial({
-        color: 0x7c3a23,
-        roughness: 0.18,
-        metalness: 0.08
-      }),
-      ceramicFuse: new THREE.MeshStandardMaterial({
-        color: 0xf3efe6,
-        roughness: 0.35,
-        metalness: 0.05
-      }),
-      fuseFront: new THREE.MeshStandardMaterial({
-        map: createFuseLabelTexture(),
-        roughness: 0.35,
-        metalness: 0.05
-      }),
-      redIndicator: new THREE.MeshStandardMaterial({
-        color: 0xef4444,
-        roughness: 0.3,
-        metalness: 0.1,
-        emissive: 0x450a0a,
-        emissiveIntensity: 0.4
-      }),
-      cableBlack: new THREE.MeshStandardMaterial({
-        color: 0x111827,
-        roughness: 0.65,
-        metalness: 0.05
-      }),
-      poleConcrete: new THREE.MeshStandardMaterial({
-        map: createConcreteTexture(),
-        roughness: 0.9,
-        metalness: 0.05
-      }),
-      hotStickYellow: new THREE.MeshStandardMaterial({
-        color: 0xf59e0b,
-        roughness: 0.32,
-        metalness: 0.12
-      }),
-      hotStickGrip: new THREE.MeshStandardMaterial({
-        color: 0x1e293b,
-        roughness: 0.75,
-        metalness: 0.05
-      })
+    const M = {
+      polyBase: new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.48, metalness: 0.1, transparent: true }),
+      polyCover: new THREE.MeshStandardMaterial({ color: 0x5c6d82, roughness: 0.44, metalness: 0.12, transparent: true }),
+      polyStatic: new THREE.MeshStandardMaterial({ color: 0x3e4c5e, roughness: 0.5, metalness: 0.1 }),
+      copper: new THREE.MeshStandardMaterial({ color: 0xd97742, roughness: 0.28, metalness: 0.88 }),
+      bronze: new THREE.MeshStandardMaterial({ color: 0xc28f4a, roughness: 0.35, metalness: 0.82 }),
+      silver: new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.22, metalness: 0.92 }),
+      steel: new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.4, metalness: 0.72 }),
+      txTank: new THREE.MeshStandardMaterial({ color: 0x9ca3af, roughness: 0.45, metalness: 0.35 }),
+      txDark: new THREE.MeshStandardMaterial({ color: 0x6b7280, roughness: 0.5, metalness: 0.4 }),
+      ceramic: new THREE.MeshStandardMaterial({ color: 0x854026, roughness: 0.18, metalness: 0.08 }),
+      porcelainWhite: new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.2, metalness: 0.05 }),
+      mtTube: new THREE.MeshStandardMaterial({ color: 0x991b1b, roughness: 0.35, metalness: 0.15 }),
+      fuseBody: new THREE.MeshStandardMaterial({ color: 0xf3efe6, roughness: 0.35 }),
+      fuseFront: new THREE.MeshStandardMaterial({ map: makeFuseTex(), roughness: 0.35 }),
+      red: new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0x450a0a, emissiveIntensity: 0.4 }),
+      cable: new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.65 }),
+      mtWire: new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.35, metalness: 0.8 }),
+      concrete: new THREE.MeshStandardMaterial({ map: makeConcreteTex(), roughness: 0.9 }),
+      stick: new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.3, metalness: 0.1 }),
+      grip: new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.75 }),
+      grass: new THREE.MeshStandardMaterial({ color: 0x4d7c3f, roughness: 0.95 }),
+      road: new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.9 }),
+      trunk: new THREE.MeshStandardMaterial({ color: 0x5c4033, roughness: 0.9 }),
+      foliage1: new THREE.MeshStandardMaterial({ color: 0x2d6a4f, roughness: 0.85 }),
+      foliage2: new THREE.MeshStandardMaterial({ color: 0x40916c, roughness: 0.85 }),
+      houseWall: new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.8 }),
+      houseRoof: new THREE.MeshStandardMaterial({ color: 0x9a3412, roughness: 0.7 }),
+      // Anillos identificadores de fase R (marrón), S (negro/azul), T (rojo)
+      phaseTags: [
+        new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.4 }),
+        new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.4 }),
+        new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.4 })
+      ]
     };
 
-    // =========================================================================
-    // 3. ENTORNO: POSTE, CRUCETA Y TRANSFORMADOR AÉREO DE DISTRIBUCIÓN
-    // =========================================================================
-    const envGroup = new THREE.Group();
-    scene.add(envGroup);
+    const createCable = (pts, r = 0.068, mat = M.cable) =>
+      mk(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 32, r, 10, false), mat);
 
-    // Poste de distribución
-    const poleGeo = new THREE.CylinderGeometry(0.42, 0.52, 18, 24);
-    const poleMesh = new THREE.Mesh(poleGeo, materials.poleConcrete);
-    poleMesh.position.set(0, -1, -2.4);
-    poleMesh.receiveShadow = true;
-    poleMesh.castShadow = true;
-    envGroup.add(poleMesh);
-
-    // Cruceta / Soporte metálico galvanizado para los 3 portafusibles
-    const crossarm = new THREE.Mesh(new THREE.BoxGeometry(5.8, 0.34, 0.24), materials.galvanizedSteel);
-    crossarm.position.set(0, 0.4, -0.78);
-    crossarm.castShadow = true;
-    crossarm.receiveShadow = true;
-    envGroup.add(crossarm);
-
-    // Abrazadera al poste
-    const clamp = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.42, 1.75), materials.galvanizedSteel);
-    clamp.position.set(0, 0.4, -1.65);
-    envGroup.add(clamp);
-
-    // Transformador aéreo (parte lateral visible detrás/arriba a la izquierda)
-    const txGroup = new THREE.Group();
-    txGroup.position.set(-2.9, 3.3, -2.3);
-    envGroup.add(txGroup);
-
-    const txTank = new THREE.Mesh(new THREE.BoxGeometry(3.4, 3.2, 2.2), materials.transformerTank);
-    txTank.castShadow = true;
-    txTank.receiveShadow = true;
-    txGroup.add(txTank);
-
-    // Tapa superior del transformador
-    const txLid = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.18, 2.4), materials.galvanizedSteel);
-    txLid.position.set(0, 1.65, 0);
-    txGroup.add(txLid);
-
-    // Aletas de refrigeración (radiadores)
-    for (let i = -3; i <= 3; i++) {
-      const fin = new THREE.Mesh(new THREE.BoxGeometry(0.12, 2.4, 0.45), materials.transformerTank);
-      fin.position.set(i * 0.42, 0, 1.25);
-      fin.castShadow = true;
-      txGroup.add(fin);
-    }
-
-    // 3 Aisladores cerámicos de Baja Tensión (BT) en el costado derecho del transformador
-    const bushingPositions = [
-      new THREE.Vector3(1.85, 0.65, 0.55),
-      new THREE.Vector3(1.85, 0.65, 0.0),
-      new THREE.Vector3(1.85, 0.65, -0.55)
-    ];
-    bushingPositions.forEach((pos) => {
-      const bGroup = new THREE.Group();
-      bGroup.position.copy(pos);
-      bGroup.rotation.z = -Math.PI / 2;
-
-      const core = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.14, 0.72, 16), materials.ceramicInsulator);
-      core.position.y = 0.36;
-      bGroup.add(core);
-
-      // Polleras del aislador
-      for (let s = 0; s < 3; s++) {
-        const shed = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.22, 0.09, 18), materials.ceramicInsulator);
-        shed.position.y = 0.16 + s * 0.2;
-        bGroup.add(shed);
-      }
-      // Borne metálico de salida BT
-      const stud = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.28, 12), materials.copper);
-      stud.position.y = 0.82;
-      bGroup.add(stud);
-      txGroup.add(bGroup);
-    });
-
-    // =========================================================================
-    // 4. CONSTRUCCIÓN DE PORTAFUSIBLES AÉREOS NH (FASES R, S Y T)
-    // =========================================================================
-    // Coordenadas clave de la Fase S (central, x = 0):
-    // Base fija centrada en (0, 0.4, 0)
-    // Eje de bisagra inferior en local (0, -1.18, 0.42) -> mundo (0, -0.78, 0.42)
-
-    function createCable(points, radius = 0.075) {
-      const curve = new THREE.CatmullRomCurve3(points);
-      const geo = new THREE.TubeGeometry(curve, 32, radius, 12, false);
-      const mesh = new THREE.Mesh(geo, materials.cableBlack);
-      mesh.castShadow = true;
-      return mesh;
-    }
-
-    // Función para crear una mordaza tipo lira (cobre + resorte)
-    function createJawAssembly() {
-      const g = new THREE.Group();
-
-      // Bloque base de cobre
-      const baseBlock = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.28, 0.22), materials.copper);
-      baseBlock.position.set(0, 0, -0.1);
-      g.add(baseBlock);
-
-      // Pinzas elásticas izquierda y derecha
-      const bladeL = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.34, 0.42), materials.copper);
-      bladeL.position.set(-0.075, 0, 0.18);
-      g.add(bladeL);
-
-      const bladeR = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.34, 0.42), materials.copper);
-      bladeR.position.set(0.075, 0, 0.18);
-      g.add(bladeR);
-
-      // Resorte externo de presión
-      const springL = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.26, 0.32), materials.bronzeSpring);
-      springL.position.set(-0.12, 0, 0.16);
-      g.add(springL);
-
-      const springR = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.26, 0.32), materials.bronzeSpring);
-      springR.position.set(0.12, 0, 0.16);
-      g.add(springR);
-
+    function createInsulator(sheds = 3, scale = 1, pos = [0, 0, 0], rot = [0, 0, 0]) {
+      const g = grp(pos, rot); g.scale.setScalar(scale);
+      g.add(mk(new THREE.CylinderGeometry(0.11, 0.14, 0.25 * sheds + 0.15, 14), M.ceramic, [0, (0.25 * sheds) / 2, 0]));
+      for (let s = 0; s < sheds; s++) g.add(mk(new THREE.CylinderGeometry(0.21, 0.23, 0.08, 16), M.ceramic, [0, 0.16 + s * 0.22, 0]));
+      g.add(mk(new THREE.CylinderGeometry(0.055, 0.055, 0.28, 12), M.copper, [0, 0.25 * sheds + 0.22, 0]));
       return g;
     }
 
-    // Construye una base fija completa (usada en Fase S y como referencia en R y T)
-    function createFuseHolderBase(isHero = false) {
-      const baseMat = isHero ? materials.polyamideBase : materials.polyamideStatic;
-      const g = new THREE.Group();
-
-      // Espalda / cuerpo principal trasero
-      const backBody = new THREE.Mesh(new THREE.BoxGeometry(0.92, 2.6, 0.36), baseMat);
-      backBody.position.set(0, 0, -0.22);
-      backBody.castShadow = true;
-      backBody.receiveShadow = true;
-      g.add(backBody);
-
-      // Paredes laterales de la carcasa fija
-      const wallL = new THREE.Mesh(new THREE.BoxGeometry(0.1, 2.55, 0.62), baseMat);
-      wallL.position.set(-0.42, 0, 0.12);
-      wallL.castShadow = true;
-      g.add(wallL);
-
-      const wallR = new THREE.Mesh(new THREE.BoxGeometry(0.1, 2.55, 0.62), baseMat);
-      wallR.position.set(0.42, 0, 0.12);
-      wallR.castShadow = true;
-      g.add(wallR);
-
-      // Techo superior y cámara apaga-chispas
-      const topCap = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.18, 0.72), baseMat);
-      topCap.position.set(0, 1.28, 0.12);
-      g.add(topCap);
-
-      // Pestaña/traba superior donde encaja la tapa
-      const topLatch = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.12, 0.16), baseMat);
-      topLatch.position.set(0, 1.16, 0.44);
-      g.add(topLatch);
-
-      // Soporte trasero de montaje a cruceta
-      const bracket = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.9, 0.34), materials.galvanizedSteel);
-      bracket.position.set(0, 0, -0.52);
-      g.add(bracket);
-
-      // Bornes superior e inferior con prensa-cables
-      const lugTop = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.36, 16), materials.silverMetal);
-      lugTop.position.set(0, 1.48, -0.08);
-      g.add(lugTop);
-
-      const lugBot = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.36, 16), materials.silverMetal);
-      lugBot.position.set(0, -1.48, -0.08);
-      g.add(lugBot);
-
-      // Mordazas internas de cobre (superior e inferior)
-      const jawTop = createJawAssembly();
-      jawTop.position.set(0, 0.78, 0.08);
-      g.add(jawTop);
-
-      const jawBot = createJawAssembly();
-      jawBot.position.set(0, -0.78, 0.08);
-      g.add(jawBot);
-
-      // Eje inferior de la bisagra desmontable (pasador metálico + orejas de soporte)
-      const hingeEarL = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.28, 0.38), baseMat);
-      hingeEarL.position.set(-0.36, -1.2, 0.32);
-      g.add(hingeEarL);
-
-      const hingeEarR = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.28, 0.38), baseMat);
-      hingeEarR.position.set(0.36, -1.2, 0.32);
-      g.add(hingeEarR);
-
-      const hingePin = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.84, 16), materials.silverMetal);
-      hingePin.rotation.z = Math.PI / 2;
-      hingePin.position.set(0, -1.18, 0.42);
-      g.add(hingePin);
-
+    // Aislador roldana / carretel de BT para línea aérea separada
+    function createSpoolInsulator(pos = [0, 0, 0]) {
+      const g = grp(pos);
+      g.add(mk(new THREE.BoxGeometry(0.24, 0.26, 0.22), M.steel, [0, 0, -0.1]));
+      g.add(mk(new THREE.CylinderGeometry(0.13, 0.13, 0.22, 14), M.porcelainWhite));
+      g.add(mk(new THREE.CylinderGeometry(0.08, 0.08, 0.24, 12), M.porcelainWhite));
       return g;
     }
 
-    // Construye la tapa móvil basculante (origen en el eje de la bisagra inferior)
-    function createFuseCover(isHero = false) {
-      const coverMat = isHero ? materials.polyamideCover : materials.polyamideStatic;
-      const g = new THREE.Group();
+    // --- ENTORNO DE FONDO: SUELO, ÁRBOLES Y POSTES DE RED AÉREA ---
+    const bg = grp(); scene.add(bg);
+    bg.add(mk(new THREE.PlaneGeometry(240, 240), M.grass, [0, -9.5, 0], [-Math.PI / 2, 0, 0]));
+    bg.add(mk(new THREE.BoxGeometry(240, 0.08, 8), M.road, [0, -9.46, 3.8]));
 
-      // El origen (0,0,0) de la tapa es exactamente el eje de la bisagra inferior.
-      // Cuando está cerrada (rotación 0), sube desde y=0 hasta y=2.45 en z=+0.15..+0.55
-
-      // Frente principal de la tapa
-      const frontPlate = new THREE.Mesh(new THREE.BoxGeometry(0.96, 2.52, 0.14), coverMat);
-      frontPlate.position.set(0, 1.24, 0.44);
-      frontPlate.castShadow = true;
-      frontPlate.receiveShadow = true;
-      g.add(frontPlate);
-
-      // Laterales de la tapa (envolventes)
-      const sideL = new THREE.Mesh(new THREE.BoxGeometry(0.09, 2.46, 0.46), coverMat);
-      sideL.position.set(-0.46, 1.24, 0.24);
-      g.add(sideL);
-
-      const sideR = new THREE.Mesh(new THREE.BoxGeometry(0.09, 2.46, 0.46), coverMat);
-      sideR.position.set(0.46, 1.24, 0.24);
-      g.add(sideR);
-
-      // Alero superior contra lluvia
-      const rainHood = new THREE.Mesh(new THREE.BoxGeometry(1.04, 0.14, 0.68), coverMat);
-      rainHood.position.set(0, 2.5, 0.26);
-      rainHood.rotation.x = 0.12;
-      g.add(rainHood);
-
-      // Nervaduras externas de refuerzo
-      for (let r = 0; r < 3; r++) {
-        const rib = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.07, 0.08), coverMat);
-        rib.position.set(0, 0.65 + r * 0.6, 0.52);
-        g.add(rib);
-      }
-
-      // Ganchos inferiores de bisagra desmontable (en forma de C que calzan en el eje)
-      [-0.24, 0.24].forEach((xPos) => {
-        const hook = new THREE.Mesh(
-          new THREE.TorusGeometry(0.11, 0.042, 10, 18, Math.PI * 1.45),
-          coverMat
+    function addTree(x, z, scale = 1, pine = false) {
+      const t = grp([x, -9.5, z]); t.scale.setScalar(scale);
+      t.add(mk(new THREE.CylinderGeometry(0.25, 0.38, 3.2, 8), M.trunk, [0, 1.6, 0]));
+      if (pine) {
+        [3.4, 4.9, 6.2].forEach((y, i) => t.add(mk(new THREE.ConeGeometry(1.9 - i * 0.4, 2.4, 9), i % 2 ? M.foliage2 : M.foliage1, [0, y, 0])));
+      } else {
+        [[0, 4.2, 0, 1.8], [-1.1, 3.7, 0.5, 1.3], [1.1, 3.8, -0.4, 1.35], [0.2, 5.2, 0.2, 1.4]].forEach(([cx, cy, cz, r], i) =>
+          t.add(mk(new THREE.DodecahedronGeometry(r, 1), i % 2 ? M.foliage2 : M.foliage1, [cx, cy, cz]))
         );
-        hook.rotation.y = Math.PI / 2;
-        hook.rotation.z = -0.35;
-        hook.position.set(xPos, 0, 0);
-        g.add(hook);
-      });
-
-      // Guías / trabas internas elásticas que sujetan el fusible NH dentro de la tapa
-      if (isHero) {
-        [-0.31, 0.31].forEach((xPos) => {
-          const clip = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.85, 0.34), materials.bronzeSpring);
-          clip.position.set(xPos, 1.18, 0.22);
-          g.add(clip);
-        });
       }
-
-      // Anilla / Ojal inferior para accionamiento con pértiga aislante
-      const ringMount = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.22, 0.14), coverMat);
-      ringMount.position.set(0, 0.14, 0.56);
-      g.add(ringMount);
-
-      const pullRing = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.042, 12, 24), coverMat);
-      pullRing.position.set(0, -0.02, 0.64);
-      pullRing.rotation.x = 0.25;
-      g.add(pullRing);
-
-      return g;
+      bg.add(t);
     }
+    [
+      [-14, -12, 1.3, false], [-22, -18, 1.6, true], [-8, -19, 1.2, true],
+      [12, -14, 1.4, false], [20, -11, 1.25, true], [26, -20, 1.7, false],
+      [-28, -8, 1.5, false], [16, -24, 1.8, true], [-18, -28, 1.9, false]
+    ].forEach((a) => addTree(...a));
 
-    // Construye el Fusible NH-2 (250A 500V~ gG)
-    function createNHFuse() {
-      const g = new THREE.Group();
-
-      // Cuerpo cerámico rectangular con etiqueta frontal
-      const bodyMats = [
-        materials.ceramicFuse, // +x
-        materials.ceramicFuse, // -x
-        materials.ceramicFuse, // +y
-        materials.ceramicFuse, // -y
-        materials.fuseFront,   // +z (frente visible)
-        materials.ceramicFuse  // -z
-      ];
-      const body = new THREE.Mesh(new THREE.BoxGeometry(0.54, 1.02, 0.44), bodyMats);
-      body.castShadow = true;
-      body.receiveShadow = true;
-      g.add(body);
-
-      // Placas metálicas superior e inferior con 4 tornillos cada una
-      [-0.535, 0.535].forEach((yPos) => {
-        const plate = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.055, 0.46), materials.silverMetal);
-        plate.position.set(0, yPos, 0);
-        g.add(plate);
-
-        // 4 tornillos
-        [[-0.21, -0.16], [0.21, -0.16], [-0.21, 0.16], [0.21, 0.16]].forEach(([sx, sz]) => {
-          const screw = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.04, 8), materials.galvanizedSteel);
-          screw.position.set(sx, yPos + Math.sign(yPos) * 0.03, sz);
-          g.add(screw);
-        });
-
-        // Cuchilla de contacto plana (cobre estañado/plateado)
-        const blade = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.42, 0.26), materials.silverMetal);
-        blade.position.set(0, yPos + Math.sign(yPos) * 0.22, -0.04);
-        blade.castShadow = true;
-        g.add(blade);
-
-        // Oreja metálica de enganche para maneta extractora
-        const lug = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.04, 0.14), materials.silverMetal);
-        lug.position.set(0, yPos + Math.sign(yPos) * 0.02, 0.26);
-        g.add(lug);
-      });
-
-      // Indicador rojo de fusión en la cara frontal
-      const indicator = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.05, 16), materials.redIndicator);
-      indicator.rotation.x = Math.PI / 2;
-      indicator.position.set(0.16, 0.44, 0.225);
-      g.add(indicator);
-
-      return g;
-    }
-
-    // Montaje del banco trifásico: Fases R (-1.75), S (0), T (+1.75)
-    const phaseOffsets = [-1.75, 0, 1.75];
-
-    // Fases R y T (cerradas como referencia)
-    [-1.75, 1.75].forEach((xPos, idx) => {
-      const staticGroup = new THREE.Group();
-      staticGroup.position.set(xPos, 0.4, 0);
-      const base = createFuseHolderBase(false);
-      const cover = createFuseCover(false);
-      cover.position.set(0, -1.18, 0.42);
-      staticGroup.add(base);
-      staticGroup.add(cover);
-      scene.add(staticGroup);
-
-      // Cables superior e inferior
-      const txStart = new THREE.Vector3(-0.65, 3.95, idx === 0 ? -1.75 : -2.85);
-      scene.add(createCable([
-        txStart,
-        new THREE.Vector3(xPos * 0.7, 3.1, -0.8),
-        new THREE.Vector3(xPos, 2.35, -0.15),
-        new THREE.Vector3(xPos, 1.88, -0.08)
-      ]));
-      scene.add(createCable([
-        new THREE.Vector3(xPos, -1.08, -0.08),
-        new THREE.Vector3(xPos, -2.1, -0.18),
-        new THREE.Vector3(xPos * 1.15, -3.8, -0.6)
-      ]));
+    [[-16, -24, 0.2], [22, -26, -0.15]].forEach(([hx, hz, ry]) => {
+      const h = grp([hx, -9.5, hz], [0, ry, 0]);
+      h.add(mk(new THREE.BoxGeometry(5.5, 3.2, 4.2), M.houseWall, [0, 1.6, 0]));
+      h.add(mk(new THREE.ConeGeometry(4.3, 1.8, 4), M.houseRoof, [0, 4.1, 0], [0, Math.PI / 4, 0]));
+      bg.add(h);
     });
 
-    // Fase S (Protagonista interactiva en x = 0)
-    const heroBaseGroup = new THREE.Group();
-    heroBaseGroup.position.set(0, 0.4, 0);
-    const heroBase = createFuseHolderBase(true);
-    heroBaseGroup.add(heroBase);
-    scene.add(heroBaseGroup);
+    // --- POSTE PRINCIPAL Y PERCHAS SEPARADAS PARA LÍNEA AÉREA BT Y MT ---
+    bg.add(mk(new THREE.CylinderGeometry(0.36, 0.54, 19.2, 20), M.concrete, [0, 0.1, -2.4]));
+    // Cruceta portafusibles NH (BT)
+    bg.add(mk(new THREE.BoxGeometry(5.8, 0.32, 0.24), M.steel, [0, 0.4, -0.78]));
+    bg.add(mk(new THREE.BoxGeometry(1.05, 0.4, 1.75), M.steel, [0, 0.4, -1.65]));
 
-    // Cables de la Fase S
-    const heroTopCablePoints = [
-      new THREE.Vector3(-0.65, 3.95, -2.3),
-      new THREE.Vector3(-0.2, 3.1, -1.1),
-      new THREE.Vector3(0, 2.35, -0.18),
-      new THREE.Vector3(0, 1.88, -0.08)
+    // Percha vertical en el poste para las 3 fases aéreas de BT bien separadas en altura (y = -2.0, -2.75, -3.5)
+    const btLevelsY = [-2.0, -2.75, -3.5];
+    bg.add(mk(new THREE.BoxGeometry(0.22, 1.9, 0.28), M.steel, [0, -2.75, -1.85]));
+    bg.add(mk(new THREE.BoxGeometry(0.95, 0.26, 0.65), M.steel, [0, -2.15, -2.1]));
+    bg.add(mk(new THREE.BoxGeometry(0.95, 0.26, 0.65), M.steel, [0, -3.35, -2.1]));
+    btLevelsY.forEach((yLvl, idx) => {
+      bg.add(createSpoolInsulator([0, yLvl, -1.65]));
+      // Anillo identificador de fase en la salida
+      bg.add(mk(new THREE.CylinderGeometry(0.095, 0.095, 0.12, 12), M.phaseTags[idx], [0.28, yLvl, -1.65], [0, 0, Math.PI / 2]));
+    });
+
+    // Postes adyacentes izquierdo (x = -24) y derecho (x = +24) con aisladores separados
+    [-24, 24].forEach((px) => {
+      bg.add(mk(new THREE.CylinderGeometry(0.34, 0.5, 19.2, 16), M.concrete, [px, 0.1, -2.4]));
+      // Percha vertical BT en postes vecinos
+      bg.add(mk(new THREE.BoxGeometry(0.22, 1.9, 0.28), M.steel, [px, -2.75, -1.85]));
+      btLevelsY.forEach((yLvl) => bg.add(createSpoolInsulator([px, yLvl, -1.65])));
+      // Cruceta MT en postes vecinos
+      bg.add(mk(new THREE.BoxGeometry(5.2, 0.26, 0.24), M.steel, [px, 8.2, -2.4]));
+      [-2.1, 0, 2.1].forEach((ox) => bg.add(createInsulator(3, 0.85, [px + ox, 8.35, -2.4])));
+    });
+
+    // --- TRANSFORMADOR GRIS CON SALIDAS SUPERIORES DE BT Y AT ---
+    const tx = grp([0, 3.6, -2.3]);
+    bg.add(tx);
+    tx.add(mk(new THREE.BoxGeometry(4.2, 2.8, 1.9), M.txTank, [0, 0, 0.55]));
+    tx.add(mk(new THREE.BoxGeometry(4.4, 0.16, 2.1), M.txDark, [0, 1.46, 0.55]));
+    tx.add(mk(new THREE.BoxGeometry(4.3, 0.18, 2.0), M.txDark, [0, -1.45, 0.55]));
+    for (let i = -4; i <= 4; i++) tx.add(mk(new THREE.BoxGeometry(0.1, 2.1, 0.36), M.txDark, [i * 0.44, 0, 1.62]));
+    tx.add(mk(new THREE.BoxGeometry(1.2, 1.8, 0.6), M.steel, [0, -0.2, -0.35]));
+
+    // 3 Aisladores de Baja Tensión (BT) SALIENDO DE LA TAPA SUPERIOR alineados con cada fase (-1.75, 0, +1.75)
+    const btTopStuds = [];
+    [-1.75, 0, 1.75].forEach((xOff, idx) => {
+      tx.add(createInsulator(3, 0.95, [xOff, 1.54, 0.95]));
+      tx.add(mk(new THREE.CylinderGeometry(0.095, 0.095, 0.14, 12), M.phaseTags[idx], [xOff, 2.48, 0.95]));
+      btTopStuds.push(v3(xOff, 6.06, -2.3 + 0.95));
+    });
+
+    // 3 Aisladores de Media Tensión (MT) en la parte trasera de la tapa superior
+    const mtTxStuds = [];
+    [-1.5, 0, 1.5].forEach((xOff) => {
+      tx.add(createInsulator(5, 1.15, [xOff, 1.54, 0.15]));
+      mtTxStuds.push(v3(xOff, 6.65, -2.3 + 0.15));
+    });
+
+    // --- MEDIA TENSIÓN SUPERIOR Y FUSIBLES DE EXPULSIÓN MT (ESTÉTICO) ---
+    const mtCross = grp([0, 8.2, -2.4]);
+    bg.add(mtCross);
+    mtCross.add(mk(new THREE.BoxGeometry(5.6, 0.28, 0.26), M.steel));
+    mtCross.add(mk(new THREE.BoxGeometry(0.95, 0.36, 0.95), M.steel));
+
+    [-2.1, 0, 2.1].forEach((xOff, i) => {
+      mtCross.add(createInsulator(4, 0.95, [xOff, 0.14, -0.2]));
+      const xs = grp([xOff, -0.1, 0.35]);
+      xs.add(mk(new THREE.BoxGeometry(0.16, 0.95, 0.14), M.steel, [0, 0, 0]));
+      xs.add(createInsulator(4, 0.85, [0, 0.32, 0.12], [1.1, 0, 0]));
+      xs.add(createInsulator(4, 0.85, [0, -0.32, 0.12], [1.25, 0, 0]));
+      xs.add(mk(new THREE.CylinderGeometry(0.055, 0.055, 1.15, 12), M.mtTube, [0, 0.02, 0.72], [-0.42, 0, 0]));
+      xs.add(mk(new THREE.CylinderGeometry(0.08, 0.08, 0.16, 12), M.bronze, [0, 0.48, 0.52], [-0.42, 0, 0]));
+      xs.add(mk(new THREE.CylinderGeometry(0.08, 0.08, 0.16, 12), M.bronze, [0, -0.44, 0.92], [-0.42, 0, 0]));
+      mtCross.add(xs);
+
+      const pTop = v3(xOff, 9.15, -2.6);
+      bg.add(createCable([v3(-24 + xOff, 9.15, -2.4), v3(-12 + xOff, 8.55, -2.5), pTop], 0.045, M.mtWire));
+      bg.add(createCable([pTop, v3(12 + xOff, 8.55, -2.5), v3(24 + xOff, 9.15, -2.4)], 0.045, M.mtWire));
+      bg.add(createCable([v3(xOff, 7.65, -1.48), v3(xOff * 0.8, 7.2, -1.85), mtTxStuds[i]], 0.045, M.mtWire));
+    });
+
+    // --- CONSTRUCCIÓN DE PORTAFUSIBLES NH ---
+    function createJaw() {
+      const g = grp();
+      g.add(mk(new THREE.BoxGeometry(0.38, 0.28, 0.22), M.copper, [0, 0, -0.1]));
+      [-0.075, 0.075].forEach((x) => g.add(mk(new THREE.BoxGeometry(0.055, 0.34, 0.42), M.copper, [x, 0, 0.18])));
+      [-0.12, 0.12].forEach((x) => g.add(mk(new THREE.BoxGeometry(0.03, 0.26, 0.32), M.bronze, [x, 0, 0.16])));
+      return g;
+    }
+
+    function createBase(hero = false) {
+      const mat = hero ? M.polyBase : M.polyStatic;
+      const g = grp();
+      g.add(mk(new THREE.BoxGeometry(0.92, 2.6, 0.36), mat, [0, 0, -0.22]));
+      [-0.42, 0.42].forEach((x) => g.add(mk(new THREE.BoxGeometry(0.1, 2.55, 0.62), mat, [x, 0, 0.12])));
+      g.add(mk(new THREE.BoxGeometry(0.96, 0.18, 0.72), mat, [0, 1.28, 0.12]));
+      g.add(mk(new THREE.BoxGeometry(0.34, 0.12, 0.16), mat, [0, 1.16, 0.44]));
+      g.add(mk(new THREE.BoxGeometry(0.32, 0.9, 0.34), M.steel, [0, 0, -0.52]));
+      [1.48, -1.48].forEach((y) => g.add(mk(new THREE.CylinderGeometry(0.13, 0.13, 0.36, 14), M.silver, [0, y, -0.08])));
+      [0.78, -0.78].forEach((y) => { const j = createJaw(); j.position.set(0, y, 0.08); g.add(j); });
+      [-0.36, 0.36].forEach((x) => g.add(mk(new THREE.BoxGeometry(0.1, 0.28, 0.38), mat, [x, -1.2, 0.32])));
+      g.add(mk(new THREE.CylinderGeometry(0.055, 0.055, 0.84, 14), M.silver, [0, -1.18, 0.42], [0, 0, Math.PI / 2]));
+      return g;
+    }
+
+    function createCover(hero = false) {
+      const mat = hero ? M.polyCover : M.polyStatic;
+      const g = grp();
+      g.add(mk(new THREE.BoxGeometry(0.96, 2.52, 0.14), mat, [0, 1.24, 0.44]));
+      [-0.46, 0.46].forEach((x) => g.add(mk(new THREE.BoxGeometry(0.09, 2.46, 0.46), mat, [x, 1.24, 0.24])));
+      g.add(mk(new THREE.BoxGeometry(1.04, 0.14, 0.68), mat, [0, 2.5, 0.26], [0.12, 0, 0]));
+      for (let r = 0; r < 3; r++) g.add(mk(new THREE.BoxGeometry(0.82, 0.07, 0.08), mat, [0, 0.65 + r * 0.6, 0.52]));
+      [-0.24, 0.24].forEach((x) => g.add(mk(new THREE.TorusGeometry(0.11, 0.042, 8, 16, Math.PI * 1.45), mat, [x, 0, 0], [0, Math.PI / 2, -0.35])));
+      if (hero) [-0.31, 0.31].forEach((x) => g.add(mk(new THREE.BoxGeometry(0.06, 0.85, 0.34), M.bronze, [x, 1.18, 0.22])));
+      g.add(mk(new THREE.BoxGeometry(0.24, 0.22, 0.14), mat, [0, 0.14, 0.56]));
+      g.add(mk(new THREE.TorusGeometry(0.16, 0.042, 10, 20), mat, [0, -0.02, 0.64], [0.25, 0, 0]));
+      return g;
+    }
+
+    function createFuse() {
+      const g = grp();
+      const mats = [M.fuseBody, M.fuseBody, M.fuseBody, M.fuseBody, M.fuseFront, M.fuseBody];
+      g.add(mk(new THREE.BoxGeometry(0.54, 1.02, 0.44), mats));
+      [-0.535, 0.535].forEach((y) => {
+        const s = Math.sign(y);
+        g.add(mk(new THREE.BoxGeometry(0.56, 0.055, 0.46), M.silver, [0, y, 0]));
+        [[-0.21, -0.16], [0.21, -0.16], [-0.21, 0.16], [0.21, 0.16]].forEach(([sx, sz]) =>
+          g.add(mk(new THREE.CylinderGeometry(0.028, 0.028, 0.04, 8), M.steel, [sx, y + s * 0.03, sz]))
+        );
+        g.add(mk(new THREE.BoxGeometry(0.085, 0.42, 0.26), M.silver, [0, y + s * 0.22, -0.04]));
+        g.add(mk(new THREE.BoxGeometry(0.18, 0.04, 0.14), M.silver, [0, y + s * 0.02, 0.26]));
+      });
+      g.add(mk(new THREE.CylinderGeometry(0.045, 0.045, 0.05, 14), M.red, [0.16, 0.44, 0.225], [Math.PI / 2, 0, 0]));
+      return g;
+    }
+
+    // --- CABLEADO BT SEPARADO POR FASE Y TENDIDO AÉREO PARALELO ---
+    const phaseX = [-1.75, 0, 1.75];
+
+    // Fases R (idx 0, nivel superior -2.0) y T (idx 2, nivel inferior -3.5)
+    [0, 2].forEach((idx) => {
+      const x = phaseX[idx];
+      const yLvl = btLevelsY[idx];
+      const zSpool = -1.65;
+      const g = grp([x, 0.4, 0]);
+      g.add(createBase(false));
+      const c = createCover(false); c.position.set(0, -1.18, 0.42); g.add(c);
+      scene.add(g);
+
+      // Bajada recta desde cada pasatapas superior del transformador a su portafusible (sin cruzarse)
+      scene.add(createCable([
+        btTopStuds[idx],
+        v3(x, 6.25, -0.55),
+        v3(x, 3.6, -0.12),
+        v3(x, 1.88, -0.08)
+      ]));
+
+      // Bajada separada desde el borne inferior hasta su aislador roldana propio en la percha
+      const spoolPt = v3(0, yLvl, zSpool);
+      scene.add(createCable([
+        v3(x, -1.08, -0.08),
+        v3(x * 0.85, yLvl + 0.35, -0.65),
+        v3(x * 0.35, yLvl + 0.08, -1.35),
+        spoolPt
+      ]));
+
+      // Tendido aéreo horizontal separado verticalmente hacia izquierda y derecha
+      scene.add(createCable([v3(-24, yLvl, zSpool), v3(-12, yLvl - 0.55, zSpool), spoolPt]));
+      scene.add(createCable([spoolPt, v3(12, yLvl - 0.55, zSpool), v3(24, yLvl, zSpool)]));
+    });
+
+    // Fase S (idx 1, x = 0, nivel intermedio y = -2.75) protagonista
+    const heroBase = grp([0, 0.4, 0]); heroBase.add(createBase(true)); scene.add(heroBase);
+
+    const heroFlowPts = [
+      btTopStuds[1],
+      v3(0, 6.3, -0.5),
+      v3(0, 3.6, -0.12),
+      v3(0, 1.88, -0.08),
+      v3(0, 1.18, 0.28),
+      v3(0, 0.4, 0.36),
+      v3(0, -0.38, 0.28),
+      v3(0, -1.08, -0.08),
+      v3(0, -2.0, -0.85),
+      v3(0, btLevelsY[1], -1.65),
+      v3(12, btLevelsY[1] - 0.55, -1.65),
+      v3(24, btLevelsY[1], -1.65)
     ];
-    const heroBotCablePoints = [
-      new THREE.Vector3(0, -1.08, -0.08),
-      new THREE.Vector3(0, -2.2, -0.16),
-      new THREE.Vector3(0, -3.9, -0.55)
-    ];
-    scene.add(createCable(heroTopCablePoints));
-    scene.add(createCable(heroBotCablePoints));
+    scene.add(createCable(heroFlowPts.slice(0, 4)));
+    scene.add(createCable(heroFlowPts.slice(7, 10)));
+    scene.add(createCable([v3(-24, btLevelsY[1], -1.65), v3(-12, btLevelsY[1] - 0.55, -1.65), v3(0, btLevelsY[1], -1.65)]));
+    scene.add(createCable(heroFlowPts.slice(9)));
 
-    // Tapa móvil de la Fase S (posición en mundo controlada por la animación)
-    const heroCover = createFuseCover(true);
-    const HINGE_WORLD_POS = new THREE.Vector3(0, -0.78, 0.42);
-    heroCover.position.copy(HINGE_WORLD_POS);
-    scene.add(heroCover);
+    const HINGE_POS = v3(0, -0.78, 0.42);
+    const heroCover = createCover(true); heroCover.position.copy(HINGE_POS); scene.add(heroCover);
+    const heroFuse = createFuse(); scene.add(heroFuse);
 
-    // Fusible NH protagonista (se posiciona en espacio local o mundial según el paso)
-    const heroFuse = createNHFuse();
-    scene.add(heroFuse);
-
-    // =========================================================================
-    // 5. PÉRTIGA AISLANTE (HOT STICK)
-    // =========================================================================
-    const hotStick = new THREE.Group();
-    // Origen (0,0,0) = punta del gancho metálico que engancha la anilla
-    const hookHead = new THREE.Group();
-    const hookShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.042, 0.34, 12), materials.silverMetal);
-    hookShaft.position.y = -0.17;
-    hookHead.add(hookShaft);
-
-    const hookCurve = new THREE.Mesh(
-      new THREE.TorusGeometry(0.095, 0.025, 10, 18, Math.PI * 1.35),
-      materials.silverMetal
-    );
-    hookCurve.position.set(0, 0.02, 0.04);
-    hookCurve.rotation.y = Math.PI / 2;
-    hookHead.add(hookCurve);
-    hotStick.add(hookHead);
-
-    // Vara de fibra de vidrio amarillo/naranja
-    const stickPole = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.055, 6.2, 16), materials.hotStickYellow);
-    stickPole.position.y = -3.4;
-    stickPole.castShadow = true;
-    hotStick.add(stickPole);
-
-    // Empuñadura aislante inferior
-    const stickGrip = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.062, 1.2, 16), materials.hotStickGrip);
-    stickGrip.position.y = -5.9;
-    hotStick.add(stickGrip);
-
+    // Pértiga aislante
+    const hotStick = grp();
+    hotStick.add(mk(new THREE.CylinderGeometry(0.032, 0.042, 0.34, 10), M.silver, [0, -0.17, 0]));
+    hotStick.add(mk(new THREE.TorusGeometry(0.095, 0.025, 8, 16, Math.PI * 1.35), M.silver, [0, 0.02, 0.04], [0, Math.PI / 2, 0]));
+    hotStick.add(mk(new THREE.CylinderGeometry(0.048, 0.055, 6.2, 14), M.stick, [0, -3.4, 0]));
+    hotStick.add(mk(new THREE.CylinderGeometry(0.062, 0.062, 1.2, 14), M.grip, [0, -5.9, 0]));
     scene.add(hotStick);
 
-    // =========================================================================
-    // 6. EFECTOS VISUALES: CLIC DE ANCLAJE, DESTELLO Y FLUJO ELÉCTRICO
-    // =========================================================================
-    // Anillo de efecto "clic" al encastrar el fusible en la tapa (Paso 3)
-    const snapRingGeo = new THREE.RingGeometry(0.28, 0.36, 32);
-    const snapRingMat = new THREE.MeshBasicMaterial({
-      color: 0x38bdf8,
-      side: THREE.DoubleSide,
-      transparent: true,
-      opacity: 0
-    });
-    const snapRing = new THREE.Mesh(snapRingGeo, snapRingMat);
+    // Efectos visuales
+    const snapMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide, transparent: true, opacity: 0 });
+    const snapRing = mk(new THREE.RingGeometry(0.28, 0.36, 28), snapMat, [0, 0, 0], [0, 0, 0], false);
     scene.add(snapRing);
 
-    // Destello sutil de contacto al cerrar las cuchillas (Paso 5)
-    const sparkLight = new THREE.PointLight(0x7dd3fc, 0, 4.5);
-    sparkLight.position.set(0, 1.18, 0.32);
-    scene.add(sparkLight);
-
-    const sparkMesh = new THREE.Mesh(
-      new THREE.SphereGeometry(0.16, 16, 16),
-      new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0 })
-    );
-    sparkMesh.position.copy(sparkLight.position);
+    const sparkLight = new THREE.PointLight(0x7dd3fc, 0, 4.5); sparkLight.position.set(0, 1.18, 0.32); scene.add(sparkLight);
+    const sparkMesh = mk(new THREE.SphereGeometry(0.16, 12, 12), new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0 }), [0, 1.18, 0.32], [0, 0, 0], false);
     scene.add(sparkMesh);
 
-    // Partículas de flujo eléctrico (Paso 6)
-    const flowPath = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(-0.65, 3.95, -2.3),
-      new THREE.Vector3(-0.2, 3.1, -1.1),
-      new THREE.Vector3(0, 2.35, -0.18),
-      new THREE.Vector3(0, 1.88, -0.08),
-      new THREE.Vector3(0, 1.18, 0.28), // Mordaza superior
-      new THREE.Vector3(0, 0.4, 0.36),  // Centro fusible NH
-      new THREE.Vector3(0, -0.38, 0.28),// Mordaza inferior
-      new THREE.Vector3(0, -1.08, -0.08),
-      new THREE.Vector3(0, -2.2, -0.16),
-      new THREE.Vector3(0, -3.9, -0.55)
-    ]);
+    const flowPath = new THREE.CatmullRomCurve3(heroFlowPts);
+    const flowGroup = grp(); flowGroup.visible = false; scene.add(flowGroup);
+    const pGeo = new THREE.SphereGeometry(0.08, 8, 8);
+    const pMat = new THREE.MeshBasicMaterial({ color: 0x0284c7 });
+    const flowParticles = Array.from({ length: 24 }, (_, i) => {
+      const m = new THREE.Mesh(pGeo, pMat); flowGroup.add(m); return { m, off: i / 24 };
+    });
 
-    const flowParticles = [];
-    const flowGroup = new THREE.Group();
-    scene.add(flowGroup);
-    const pGeo = new THREE.SphereGeometry(0.075, 10, 10);
-    const pMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
-    for (let i = 0; i < 22; i++) {
-      const m = new THREE.Mesh(pGeo, pMat);
-      flowGroup.add(m);
-      flowParticles.push({ mesh: m, offset: i / 22 });
-    }
-    flowGroup.visible = false;
-
-    // =========================================================================
-    // 7. DEFINICIÓN DE LOS 6 PASOS Y CÁMARA AUTOMÁTICA
-    // =========================================================================
+    // --- DATOS DE LOS 6 PASOS Y ETIQUETAS ---
     const STEPS = [
-      {
-        title: 'Apertura con pértiga aislante',
-        desc: 'La pértiga engancha la anilla inferior y tira hacia abajo/afuera, venciendo la traba superior para abrir la tapa portafusible ~110° sobre la bisagra inferior.',
-        camPos: new THREE.Vector3(4.2, 1.2, 6.2),
-        camTarget: new THREE.Vector3(0, 0.1, 0.6)
-      },
-      {
-        title: 'Desmontaje de la tapa portafusible',
-        desc: 'Con la tapa abierta, se desengancha de la bisagra inferior y se retira hacia una zona segura alejada de las mordazas energizadas, exponiendo su interior.',
-        camPos: new THREE.Vector3(3.6, 0.4, 6.8),
-        camTarget: new THREE.Vector3(0.4, -0.4, 2.2)
-      },
-      {
-        title: 'Encastre del fusible NH en la tapa',
-        desc: 'El fusible NH-2 (250A) se alinea verticalmente y se inserta a presión en las guías y trabas elásticas internas de la tapa hasta quedar firmemente sujeto.',
-        camPos: new THREE.Vector3(2.2, -0.1, 5.4),
-        camTarget: new THREE.Vector3(0.6, -0.5, 2.8)
-      },
-      {
-        title: 'Enganche en la bisagra inferior',
-        desc: 'La tapa con el fusible NH alojado regresa hacia la base fija y calza con precisión sus ganchos inferiores sobre el eje de la bisagra, quedando colgada en posición abierta.',
-        camPos: new THREE.Vector3(4.0, 0.2, 5.8),
-        camTarget: new THREE.Vector3(0, -0.5, 0.6)
-      },
-      {
-        title: 'Cierre firme en un solo movimiento',
-        desc: 'La pértiga engancha la anilla y empuja la tapa hacia arriba en un golpe continuo y decidido. Las cuchillas penetran en las mordazas de cobre evitando arco prolongado.',
-        camPos: new THREE.Vector3(3.6, 1.1, 5.2),
-        camTarget: new THREE.Vector3(0, 0.4, 0.3)
-      },
-      {
-        title: 'Verificación y flujo eléctrico',
-        desc: 'La pértiga se retira y el circuito queda cerrado: la corriente fluye desde el borne BT del transformador, atravesando el fusible NH hacia la red de distribución.',
-        camPos: new THREE.Vector3(5.2, 2.0, 8.2),
-        camTarget: new THREE.Vector3(-0.3, 0.6, 0.0)
-      }
+      { btn: '1. Abrir', title: 'Apertura con pértiga aislante', desc: 'La pértiga engancha la anilla inferior y tira hacia abajo/afuera para abrir la tapa portafusible ~110° sobre la bisagra.', cam: [4.2, 1.2, 6.2], tgt: [0, 0.1, 0.6] },
+      { btn: '2. Desmontar', title: 'Desmontaje de la tapa portafusible', desc: 'Con la tapa abierta, se desengancha de la bisagra inferior y se lleva a una zona segura lejos de mordazas energizadas.', cam: [3.6, 0.4, 6.8], tgt: [0.4, -0.4, 2.2] },
+      { btn: '3. Fusible', title: 'Encastre del fusible NH en la tapa', desc: 'El fusible NH-2 (250A) se inserta a presión en las guías elásticas internas de la tapa hasta hacer tope firme.', cam: [2.2, -0.1, 5.4], tgt: [0.6, -0.5, 2.8] },
+      { btn: '4. Bisagra', title: 'Enganche en la bisagra inferior', desc: 'La tapa con el fusible calza sus ganchos inferiores sobre el pasador de la bisagra, quedando colgada en posición abierta.', cam: [4.0, 0.2, 5.8], tgt: [0, -0.5, 0.6] },
+      { btn: '5. Cerrar', title: 'Cierre firme en un solo movimiento', desc: 'La pértiga empuja la anilla hacia arriba en un golpe rápido y decidido, insertando las cuchillas en las mordazas de cobre.', cam: [3.6, 1.1, 5.2], tgt: [0, 0.4, 0.3] },
+      { btn: '6. Flujo', title: 'Verificación y flujo eléctrico', desc: 'Se retira la pértiga y la corriente fluye desde el borne superior BT del transformador por el fusible hacia la línea aérea separada.', cam: [6.4, 2.2, 11.2], tgt: [0, 1.1, -0.5] }
     ];
 
-    // =========================================================================
-    // 8. ETIQUETAS 3D FLOTANTES
-    // =========================================================================
-    const labelsLayer = document.getElementById('labels-layer');
-    const LABELS_DATA = [
-      { id: 'tx', text: 'Transformador BT', getPos: () => new THREE.Vector3(-1.3, 4.1, -1.8) },
-      { id: 'base', text: 'Base fija (Poliamida)', getPos: () => new THREE.Vector3(-0.55, 1.45, 0.15) },
-      { id: 'jaws', text: 'Mordazas de cobre', getPos: () => new THREE.Vector3(0.32, 1.18, 0.25) },
-      { id: 'hinge', text: 'Bisagra desmontable', getPos: () => new THREE.Vector3(-0.42, -0.78, 0.48) },
-      { id: 'cover', text: 'Tapa basculante', getPos: () => heroCover.localToWorld(new THREE.Vector3(0.45, 1.9, 0.48)) },
-      { id: 'ring', text: 'Anilla de maniobra', getPos: () => heroCover.localToWorld(new THREE.Vector3(0, -0.05, 0.72)) },
-      { id: 'fuse', text: 'Fusible NH-2 250A', getPos: () => heroFuse.position.clone().add(new THREE.Vector3(0, 0.15, 0.3)) },
-      { id: 'stick', text: 'Pértiga aislante', getPos: () => hotStick.localToWorld(new THREE.Vector3(0, -1.4, 0)) }
-    ];
-
-    const labelElements = LABELS_DATA.map((item) => {
+    const LABELS = [
+      { id: 'mt', text: 'Seccionadores MT (XS)', pos: () => v3(2.1, 8.2, -1.4) },
+      { id: 'tx', text: 'Transformador Gris (Salidas BT)', pos: () => v3(1.75, 6.1, -1.35) },
+      { id: 'base', text: 'Base fija (Poliamida)', pos: () => v3(-0.55, 1.45, 0.15) },
+      { id: 'jaws', text: 'Mordazas de cobre', pos: () => v3(0.32, 1.18, 0.25) },
+      { id: 'hinge', text: 'Bisagra desmontable', pos: () => v3(-0.42, -0.78, 0.48) },
+      { id: 'cover', text: 'Tapa basculante', pos: () => heroCover.localToWorld(v3(0.45, 1.9, 0.48)) },
+      { id: 'fuse', text: 'Fusible NH-2 250A', pos: () => heroFuse.position.clone().add(v3(0, 0.15, 0.3)) },
+      { id: 'btline', text: 'Fases BT separadas (R-S-T)', pos: () => v3(4.5, -2.85, -1.65) },
+      { id: 'stick', text: 'Pértiga aislante', pos: () => hotStick.localToWorld(v3(0, -1.4, 0)) }
+    ].map((l) => {
       const el = document.createElement('div');
       el.className = 'label-3d';
-      el.innerHTML = `<div class="label-tag"><span class="label-dot"></span>${item.text}</div>`;
-      labelsLayer.appendChild(el);
-      return { ...item, el };
+      el.innerHTML = `<div class="label-tag"><span class="label-dot"></span>${l.text}</div>`;
+      $('labels-layer').appendChild(el);
+      return { ...l, el };
     });
 
-    // =========================================================================
-    // 9. LÓGICA DE ANIMACIÓN PARAMÉTRICA (progress: 0.0 -> 6.0)
-    // =========================================================================
-    function easeInOutCubic(t) {
-      return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-    }
-    function easeOutCubic(t) {
-      return 1 - Math.pow(1 - t, 3);
-    }
-    function easeInCubic(t) {
-      return t * t * t;
-    }
-    function clamp01(v) {
-      return Math.max(0, Math.min(1, v));
-    }
+    // --- ANIMACIÓN ---
+    const FUSE_LOCAL = v3(0, 1.18, 0.16);
+    const OPEN_ANG = (110 * Math.PI) / 180;
+    const WORK_POS = v3(0.6, -1.35, 2.7);
 
-    // Posición local del fusible dentro de la tapa cuando está encastrado
-    const FUSE_IN_COVER_LOCAL = new THREE.Vector3(0, 1.18, 0.16);
-    const OPEN_ANGLE = (110 * Math.PI) / 180; // ~110 grados abierta hacia abajo/adelante
+    function updateScene(p, elapsed) {
+      snapMat.opacity = 0; sparkLight.intensity = 0; sparkMesh.material.opacity = 0;
+      flowGroup.visible = false; heroFuse.visible = true; hotStick.visible = true;
 
-    function updateSceneForProgress(progress, elapsedTime) {
-      // Reset efectos temporales
-      snapRingMat.opacity = 0;
-      sparkLight.intensity = 0;
-      sparkMesh.material.opacity = 0;
-      flowGroup.visible = false;
-      heroFuse.visible = true;
-      hotStick.visible = true;
-
-      // Posición de trabajo segura para la tapa desmontada (Paso 2 y 3)
-      const WORK_COVER_POS = new THREE.Vector3(0.6, -1.35, 2.7);
-
-      if (progress < 1.0) {
-        // PASO 1: Apertura con pértiga (0 -> 1)
-        const t = progress;
-        const approach = easeOutCubic(clamp01(t / 0.25));
-        const openT = easeInOutCubic(clamp01((t - 0.22) / 0.78));
-
-        heroCover.position.copy(HINGE_WORLD_POS);
-        heroCover.rotation.set(openT * OPEN_ANGLE, 0, 0);
-
-        // Sin fusible visible aún (suponemos que se abre para colocar uno nuevo)
+      if (p < 1) {
+        const approach = easeOut(clamp01(p / 0.25));
+        const openT = easeInOut(clamp01((p - 0.22) / 0.78));
+        heroCover.position.copy(HINGE_POS);
+        heroCover.rotation.set(openT * OPEN_ANG, 0, 0);
         heroFuse.visible = false;
-
-        // Pértiga engancha la anilla inferior de la tapa
-        const ringWorld = heroCover.localToWorld(new THREE.Vector3(0, -0.02, 0.64));
-        const startStickPos = ringWorld.clone().add(new THREE.Vector3(0.9, -1.2, 1.6));
-        hotStick.position.lerpVectors(startStickPos, ringWorld, approach);
+        const ringW = heroCover.localToWorld(v3(0, -0.02, 0.64));
+        hotStick.position.lerpVectors(ringW.clone().add(v3(0.9, -1.2, 1.6)), ringW, approach);
         hotStick.rotation.set(-0.35 - openT * 0.25, 0, 0.12);
-
-      } else if (progress < 2.0) {
-        // PASO 2: Desmontaje de la tapa hacia zona segura (1 -> 2)
-        const t = progress - 1.0;
-        const liftT = easeInOutCubic(clamp01(t / 0.25));
-        const moveT = easeInOutCubic(clamp01((t - 0.15) / 0.85));
-
-        // Desengancha levantando ligeramente y saliendo hacia adelante
-        const liftedPos = HINGE_WORLD_POS.clone().add(new THREE.Vector3(0, 0.12 * liftT, 0.25 * liftT));
-        heroCover.position.lerpVectors(liftedPos, WORK_COVER_POS, moveT);
-
-        // Gira para mostrar el interior de la tapa hacia la cámara
-        const rotX = THREE.MathUtils.lerp(OPEN_ANGLE, 0.18, moveT);
-        const rotY = THREE.MathUtils.lerp(0, Math.PI * 0.88, moveT);
-        heroCover.rotation.set(rotX, rotY, 0);
-
+      } else if (p < 2) {
+        const t = p - 1, liftT = easeInOut(clamp01(t / 0.25)), moveT = easeInOut(clamp01((t - 0.15) / 0.85));
+        heroCover.position.lerpVectors(HINGE_POS.clone().add(v3(0, 0.12 * liftT, 0.25 * liftT)), WORK_POS, moveT);
+        heroCover.rotation.set(THREE.MathUtils.lerp(OPEN_ANG, 0.18, moveT), THREE.MathUtils.lerp(0, Math.PI * 0.88, moveT), 0);
         heroFuse.visible = false;
-
-        // Pértiga se retira suavemente
-        const ringStart = HINGE_WORLD_POS.clone().add(new THREE.Vector3(0, -0.4, 0.5));
-        const stickAway = new THREE.Vector3(2.8, -3.2, 3.2);
-        hotStick.position.lerpVectors(ringStart, stickAway, easeInOutCubic(clamp01(t / 0.6)));
+        hotStick.position.lerpVectors(HINGE_POS.clone().add(v3(0, -0.4, 0.5)), v3(2.8, -3.2, 3.2), easeInOut(clamp01(t / 0.6)));
         hotStick.rotation.set(-0.6, 0, 0.25);
         if (t > 0.7) hotStick.visible = false;
-
-      } else if (progress < 3.0) {
-        // PASO 3: Encastre del fusible NH en la tapa (2 -> 3)
-        const t = progress - 2.0;
-        heroCover.position.copy(WORK_COVER_POS);
-        heroCover.rotation.set(0.18, Math.PI * 0.88, 0);
+      } else if (p < 3) {
+        const t = p - 2, insT = easeInOut(clamp01(t / 0.78));
+        heroCover.position.copy(WORK_POS); heroCover.rotation.set(0.18, Math.PI * 0.88, 0);
         hotStick.visible = false;
-
-        // El fusible entra desde el lado abierto de la tapa (z local negativo -> +0.16)
-        const insertT = easeInOutCubic(clamp01(t / 0.78));
-        const localStart = new THREE.Vector3(0, 1.18, -1.55);
-        const currentLocal = new THREE.Vector3().lerpVectors(localStart, FUSE_IN_COVER_LOCAL, insertT);
-
-        heroFuse.position.copy(heroCover.localToWorld(currentLocal));
+        heroFuse.position.copy(heroCover.localToWorld(v3().lerpVectors(v3(0, 1.18, -1.55), FUSE_LOCAL, insT)));
         heroFuse.quaternion.copy(heroCover.quaternion);
-
-        // Efecto visual de clic / anclaje al llegar al final
         if (t > 0.72) {
-          const clickT = clamp01((t - 0.72) / 0.28);
-          snapRing.position.copy(heroFuse.position);
-          snapRing.quaternion.copy(heroCover.quaternion);
-          const s = 0.7 + clickT * 1.4;
-          snapRing.scale.set(s, s, 1);
-          snapRingMat.opacity = (1 - clickT) * 0.85;
+          const cT = clamp01((t - 0.72) / 0.28);
+          snapRing.position.copy(heroFuse.position); snapRing.quaternion.copy(heroCover.quaternion);
+          snapRing.scale.setScalar(0.7 + cT * 1.4); snapMat.opacity = (1 - cT) * 0.85;
         }
-
-      } else if (progress < 4.0) {
-        // PASO 4: Enganche en la bisagra inferior (3 -> 4)
-        const t = progress - 3.0;
-        const moveT = easeInOutCubic(clamp01(t / 0.82));
-        const settleT = easeOutCubic(clamp01((t - 0.78) / 0.22));
-
-        const preHingePos = HINGE_WORLD_POS.clone().add(new THREE.Vector3(0, 0.14 * (1 - settleT), 0.22 * (1 - settleT)));
-        heroCover.position.lerpVectors(WORK_COVER_POS, preHingePos, moveT);
-
-        const rotX = THREE.MathUtils.lerp(0.18, OPEN_ANGLE * 0.96, moveT);
-        const rotY = THREE.MathUtils.lerp(Math.PI * 0.88, 0, moveT);
-        heroCover.rotation.set(rotX, rotY, 0);
-
-        // Fusible viaja solidario dentro de la tapa
-        heroFuse.position.copy(heroCover.localToWorld(FUSE_IN_COVER_LOCAL.clone()));
-        heroFuse.quaternion.copy(heroCover.quaternion);
-
-        // Pértiga vuelve a aparecer preparándose para el cierre
-        const ringWorld = heroCover.localToWorld(new THREE.Vector3(0, -0.02, 0.64));
-        const stickStart = new THREE.Vector3(2.6, -2.8, 3.0);
-        const prepT = easeOutCubic(clamp01((t - 0.55) / 0.45));
+      } else if (p < 4) {
+        const t = p - 3, moveT = easeInOut(clamp01(t / 0.82)), setT = easeOut(clamp01((t - 0.78) / 0.22));
+        heroCover.position.lerpVectors(WORK_POS, HINGE_POS.clone().add(v3(0, 0.14 * (1 - setT), 0.22 * (1 - setT))), moveT);
+        heroCover.rotation.set(THREE.MathUtils.lerp(0.18, OPEN_ANG * 0.96, moveT), THREE.MathUtils.lerp(Math.PI * 0.88, 0, moveT), 0);
+        heroFuse.position.copy(heroCover.localToWorld(FUSE_LOCAL.clone())); heroFuse.quaternion.copy(heroCover.quaternion);
+        const ringW = heroCover.localToWorld(v3(0, -0.02, 0.64));
         hotStick.visible = t > 0.52;
-        hotStick.position.lerpVectors(stickStart, ringWorld.clone().add(new THREE.Vector3(0.15, -0.25, 0.35)), prepT);
+        hotStick.position.lerpVectors(v3(2.6, -2.8, 3.0), ringW.clone().add(v3(0.15, -0.25, 0.35)), easeOut(clamp01((t - 0.55) / 0.45)));
         hotStick.rotation.set(-0.55, 0, 0.18);
-
-      } else if (progress < 5.0) {
-        // PASO 5: Cierre firme en un solo movimiento (4 -> 5)
-        const t = progress - 4.0;
-        const engageT = easeOutCubic(clamp01(t / 0.25));
-        // Cierre rápido y decidido (curva acelerada)
-        const closeT = easeInCubic(clamp01((t - 0.28) / 0.52));
-
-        heroCover.position.copy(HINGE_WORLD_POS);
-        heroCover.rotation.set((1 - closeT) * (OPEN_ANGLE * 0.96), 0, 0);
-
-        heroFuse.position.copy(heroCover.localToWorld(FUSE_IN_COVER_LOCAL.clone()));
-        heroFuse.quaternion.copy(heroCover.quaternion);
-
-        // Pértiga empuja la anilla hacia arriba
-        const ringWorld = heroCover.localToWorld(new THREE.Vector3(0, -0.02, 0.64));
-        const preRing = ringWorld.clone().add(new THREE.Vector3(0.15, -0.25, 0.35));
-        hotStick.position.lerpVectors(preRing, ringWorld, engageT);
+      } else if (p < 5) {
+        const t = p - 4, engT = easeOut(clamp01(t / 0.25)), closeT = easeIn(clamp01((t - 0.28) / 0.52));
+        heroCover.position.copy(HINGE_POS); heroCover.rotation.set((1 - closeT) * (OPEN_ANG * 0.96), 0, 0);
+        heroFuse.position.copy(heroCover.localToWorld(FUSE_LOCAL.clone())); heroFuse.quaternion.copy(heroCover.quaternion);
+        const ringW = heroCover.localToWorld(v3(0, -0.02, 0.64));
+        hotStick.position.lerpVectors(ringW.clone().add(v3(0.15, -0.25, 0.35)), ringW, engT);
         hotStick.rotation.set(-0.55 + closeT * 0.3, 0, 0.12 * (1 - closeT));
-
-        // Sutil destello eléctrico en las mordazas al hacer contacto
         if (t > 0.72 && t < 0.92) {
-          const flash = Math.sin(((t - 0.72) / 0.2) * Math.PI);
-          sparkLight.intensity = flash * 3.8;
-          sparkMesh.material.opacity = flash * 0.85;
-          sparkMesh.scale.setScalar(0.6 + flash * 0.9);
+          const fl = Math.sin(((t - 0.72) / 0.2) * Math.PI);
+          sparkLight.intensity = fl * 3.8; sparkMesh.material.opacity = fl * 0.85; sparkMesh.scale.setScalar(0.6 + fl * 0.9);
         }
-
       } else {
-        // PASO 6: Verificación y flujo eléctrico (5 -> 6)
-        const t = progress - 5.0;
-        heroCover.position.copy(HINGE_WORLD_POS);
-        heroCover.rotation.set(0, 0, 0);
-
-        heroFuse.position.copy(heroCover.localToWorld(FUSE_IN_COVER_LOCAL.clone()));
-        heroFuse.quaternion.copy(heroCover.quaternion);
-
-        // Pértiga se retira hacia abajo/afuera
-        const ringWorld = heroCover.localToWorld(new THREE.Vector3(0, -0.02, 0.64));
-        const stickExit = new THREE.Vector3(2.4, -3.5, 2.8);
-        hotStick.position.lerpVectors(ringWorld, stickExit, easeInOutCubic(clamp01(t / 0.55)));
-        hotStick.rotation.set(-0.3, 0, 0.18);
+        const t = p - 5;
+        heroCover.position.copy(HINGE_POS); heroCover.rotation.set(0, 0, 0);
+        heroFuse.position.copy(heroCover.localToWorld(FUSE_LOCAL.clone())); heroFuse.quaternion.copy(heroCover.quaternion);
+        hotStick.position.lerpVectors(heroCover.localToWorld(v3(0, -0.02, 0.64)), v3(2.4, -3.5, 2.8), easeInOut(clamp01(t / 0.55)));
         if (t > 0.6) hotStick.visible = false;
-
-        // Partículas luminosas recorriendo el circuito cerrado
         flowGroup.visible = true;
-        flowParticles.forEach((p) => {
-          const u = (p.offset + elapsedTime * 0.42) % 1;
-          flowPath.getPointAt(u, p.mesh.position);
-        });
+        flowParticles.forEach((pt) => flowPath.getPointAt((pt.off + elapsed * 0.35) % 1, pt.m.position));
       }
     }
 
-    // =========================================================================
-    // 10. ESTADO DE LA UI Y CONTROLES INTERACTIVOS
-    // =========================================================================
-    let progress = 0.0; // 0.0 a 6.0
-    let isPlaying = true;
-    let speed = 1.0;
-    let isXRay = false;
-    let showLabels = true;
-    let autoCamera = true;
-    let currentStepIndex = 0;
+    // --- UI Y CONTROLES ---
+    let progress = 0, isPlaying = true, speed = 1, isXRay = false, showLabels = true, autoCam = true, stepIdx = 0;
 
-    const scrubber = document.getElementById('scrubber');
-    const stepBadge = document.getElementById('step-badge');
-    const stepPercent = document.getElementById('step-percent');
-    const stepTitle = document.getElementById('step-title');
-    const stepDesc = document.getElementById('step-desc');
-    const btnPlay = document.getElementById('btn-play');
-    const iconPlay = document.getElementById('icon-play');
-    const iconPause = document.getElementById('icon-pause');
-    const playText = document.getElementById('play-text');
-    const stepButtons = document.querySelectorAll('.step-btn');
-    const speedButtons = document.querySelectorAll('.speed-btn');
+    STEPS.forEach((s, i) => {
+      const b = document.createElement('button');
+      b.textContent = s.btn;
+      b.onclick = () => { progress = i; syncUI(); };
+      $('step-buttons').appendChild(b);
+    });
+    [0.5, 1, 1.5].forEach((sp) => {
+      const b = document.createElement('button');
+      b.textContent = `${sp}x`;
+      b.onclick = () => { speed = sp; syncUI(); };
+      $('speed-buttons').appendChild(b);
+    });
 
-    function updateUI() {
-      const idx = Math.min(5, Math.floor(progress));
-      currentStepIndex = idx;
-      const pct = Math.round((progress / 6) * 100);
+    function syncUI() {
+      stepIdx = Math.min(5, Math.floor(progress));
+      $('scrubber').value = Math.round(progress * 100);
+      $('step-badge').textContent = `PASO ${stepIdx + 1} / 6`;
+      $('step-percent').textContent = `${Math.round((progress / 6) * 100)}%`;
+      $('step-title').textContent = STEPS[stepIdx].title;
+      $('step-desc').textContent = STEPS[stepIdx].desc;
+      $('btn-play').textContent = isPlaying ? '⏸ Pausar' : '▶ Reproducir';
 
-      scrubber.value = Math.round(progress * 100);
-      stepBadge.textContent = `PASO ${idx + 1} / 6`;
-      stepPercent.textContent = `${pct}%`;
-      stepTitle.textContent = STEPS[idx].title;
-      stepDesc.textContent = STEPS[idx].desc;
-
-      stepButtons.forEach((btn, i) => {
-        if (i === idx) {
-          btn.className = 'step-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-sky-500/25 text-sky-300 border border-sky-400/40 transition';
-        } else {
-          btn.className = 'step-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800/70 text-slate-300 hover:bg-slate-700 border border-slate-700/70 transition';
-        }
+      [...$('step-buttons').children].forEach((b, i) => {
+        b.className = i === stepIdx
+          ? 'px-2.5 py-1 rounded-lg text-xs font-semibold bg-sky-500/25 text-sky-300 border border-sky-400/40'
+          : 'px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800/80 text-slate-300 hover:bg-slate-700 border border-slate-700';
       });
-
-      iconPlay.classList.toggle('hidden', isPlaying);
-      iconPause.classList.toggle('hidden', !isPlaying);
-      playText.textContent = isPlaying ? 'Pausar' : 'Reproducir';
+      [...$('speed-buttons').children].forEach((b) => {
+        const active = parseFloat(b.textContent) === speed;
+        b.className = active
+          ? 'px-2 py-0.5 rounded-lg text-[11px] font-semibold bg-sky-500/25 text-sky-300'
+          : 'px-2 py-0.5 rounded-lg text-[11px] font-semibold text-slate-400 hover:text-white';
+      });
     }
 
-    // Play / Pausa
-    btnPlay.addEventListener('click', () => {
-      isPlaying = !isPlaying;
-      if (isPlaying && progress >= 5.99) progress = 0;
-      updateUI();
-    });
+    $('btn-play').onclick = () => { isPlaying = !isPlaying; if (isPlaying && progress >= 5.99) progress = 0; syncUI(); };
+    $('btn-prev').onclick = () => { progress = Math.max(0, Math.floor(progress - 0.05)); syncUI(); };
+    $('btn-next').onclick = () => { progress = Math.min(5, Math.floor(progress) + 1); syncUI(); };
+    $('scrubber').oninput = (e) => { progress = e.target.value / 100; isPlaying = false; syncUI(); };
 
-    // Anterior / Siguiente
-    document.getElementById('btn-prev').addEventListener('click', () => {
-      const target = Math.max(0, Math.floor(progress - 0.05));
-      progress = target;
-      updateUI();
-    });
-
-    document.getElementById('btn-next').addEventListener('click', () => {
-      const target = Math.min(5, Math.floor(progress) + 1);
-      progress = target;
-      updateUI();
-    });
-
-    // Botones directos de pasos
-    stepButtons.forEach((btn) => {
-      btn.addEventListener('click', () => {
-        progress = parseFloat(btn.dataset.step);
-        updateUI();
-      });
-    });
-
-    // Scrubber continuo
-    scrubber.addEventListener('input', (e) => {
-      progress = parseFloat(e.target.value) / 100;
-      isPlaying = false;
-      updateUI();
-    });
-
-    // Velocidad
-    speedButtons.forEach((btn) => {
-      btn.addEventListener('click', () => {
-        speed = parseFloat(btn.dataset.speed);
-        speedButtons.forEach((b) => {
-          const active = parseFloat(b.dataset.speed) === speed;
-          b.className = active
-            ? 'speed-btn px-2 py-1 rounded-lg text-[11px] font-semibold bg-sky-500/25 text-sky-300 transition'
-            : 'speed-btn px-2 py-1 rounded-lg text-[11px] font-semibold text-slate-400 hover:text-white transition';
-        });
-      });
-    });
-
-    // Modo Rayos X
-    const btnXray = document.getElementById('btn-xray');
-    btnXray.addEventListener('click', () => {
+    $('btn-xray').onclick = () => {
       isXRay = !isXRay;
-      materials.polyamideBase.opacity = isXRay ? 0.28 : 1.0;
-      materials.polyamideCover.opacity = isXRay ? 0.24 : 1.0;
-      materials.polyamideBase.depthWrite = !isXRay;
-      materials.polyamideCover.depthWrite = !isXRay;
+      [M.polyBase, M.polyCover].forEach((m) => { m.opacity = isXRay ? 0.25 : 1; m.depthWrite = !isXRay; });
+      $('btn-xray').classList.toggle('bg-sky-500/25', isXRay);
+      $('btn-xray').classList.toggle('text-sky-300', isXRay);
+    };
 
-      btnXray.className = isXRay
-        ? 'px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all bg-sky-500/25 text-sky-300 border border-sky-400/50'
-        : 'px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all bg-slate-800/70 hover:bg-slate-700/80 text-slate-200 border border-slate-700/70';
-    });
-
-    // Etiquetas 3D
-    const btnLabels = document.getElementById('btn-labels');
-    btnLabels.addEventListener('click', () => {
+    $('btn-labels').onclick = () => {
       showLabels = !showLabels;
-      labelsLayer.style.display = showLabels ? 'block' : 'none';
-      btnLabels.className = showLabels
-        ? 'px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all bg-sky-500/20 text-sky-300 border border-sky-400/40'
-        : 'px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all bg-slate-800/70 hover:bg-slate-700/80 text-slate-300 border border-slate-700/70';
-    });
+      $('labels-layer').style.display = showLabels ? 'block' : 'none';
+      $('btn-labels').classList.toggle('bg-sky-500/25', showLabels);
+    };
 
-    // Cámara Auto / Libre
-    const btnCamMode = document.getElementById('btn-cam-mode');
-    const camModeText = document.getElementById('cam-mode-text');
-    function setCamMode(auto) {
-      autoCamera = auto;
-      camModeText.textContent = autoCamera ? 'Cámara: Auto' : 'Cámara: Libre';
-      btnCamMode.className = autoCamera
-        ? 'px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all bg-sky-500/20 text-sky-300 border border-sky-400/40'
-        : 'px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all bg-slate-800/70 hover:bg-slate-700/80 text-slate-300 border border-slate-700/70';
-    }
-    btnCamMode.addEventListener('click', () => setCamMode(!autoCamera));
+    const setCam = (auto) => {
+      autoCam = auto;
+      $('btn-cam-mode').textContent = auto ? '🎥 Cámara: Auto' : '🎥 Cámara: Libre';
+      $('btn-cam-mode').classList.toggle('bg-sky-500/25', auto);
+    };
+    $('btn-cam-mode').onclick = () => setCam(!autoCam);
+    $('btn-reset-cam').onclick = () => setCam(true);
+    controls.addEventListener('start', () => { if (autoCam) setCam(false); });
 
-    // Si el usuario interactúa con OrbitControls, cambia automáticamente a Cámara Libre
-    controls.addEventListener('start', () => {
-      if (autoCamera) setCamMode(false);
-    });
+    $('btn-info').onclick = () => $('info-drawer').classList.remove('translate-x-full');
+    $('btn-close-info').onclick = () => $('info-drawer').classList.add('translate-x-full');
 
-    // Restablecer Vista
-    document.getElementById('btn-reset-cam').addEventListener('click', () => {
-      setCamMode(true);
-    });
-
-    // Panel Ficha Técnica y Seguridad
-    const infoDrawer = document.getElementById('info-drawer');
-    document.getElementById('btn-info').addEventListener('click', () => {
-      infoDrawer.classList.remove('translate-x-full');
-    });
-    document.getElementById('btn-close-info').addEventListener('click', () => {
-      infoDrawer.classList.add('translate-x-full');
-    });
-
-    // =========================================================================
-    // 11. PROYECCIÓN DE ETIQUETAS 3D Y BUCLE DE RENDERIZADO
-    // =========================================================================
-    const projVec = new THREE.Vector3();
-
-    function updateLabels() {
-      if (!showLabels) return;
-      const w = window.innerWidth;
-      const h = window.innerHeight;
-
-      labelElements.forEach((item) => {
-        // Ocultar etiqueta de pértiga o fusible si el objeto no está visible
-        if ((item.id === 'stick' && !hotStick.visible) || (item.id === 'fuse' && !heroFuse.visible)) {
-          item.el.style.opacity = '0';
-          return;
-        }
-        projVec.copy(item.getPos()).project(camera);
-        if (projVec.z > 1) {
-          item.el.style.opacity = '0';
-          return;
-        }
-        const x = (projVec.x * 0.5 + 0.5) * w;
-        const y = (-projVec.y * 0.5 + 0.5) * h;
-        item.el.style.opacity = '1';
-        item.el.style.left = `${x}px`;
-        item.el.style.top = `${y}px`;
-      });
-    }
-
-    const clock = new THREE.Clock();
-
+    // --- BUCLE PRINCIPAL ---
+    const proj = v3(), clock = new THREE.Clock();
     function animate() {
       requestAnimationFrame(animate);
-      const dt = Math.min(clock.getDelta(), 0.05);
-      const elapsed = clock.getElapsedTime();
-
+      const dt = Math.min(clock.getDelta(), 0.05), elapsed = clock.getElapsedTime();
       if (isPlaying) {
-        progress += dt * 0.28 * speed;
-        if (progress >= 6.0) {
-          progress = 0.0;
-        }
-        updateUI();
+        progress = (progress + dt * 0.28 * speed) % 6;
+        syncUI();
       }
+      updateScene(progress, elapsed);
 
-      updateSceneForProgress(progress, elapsed);
-
-      // Seguimiento suave de cámara en modo automático
-      if (autoCamera) {
-        const targetStep = STEPS[currentStepIndex];
-        camera.position.lerp(targetStep.camPos, dt * 2.6);
-        controls.target.lerp(targetStep.camTarget, dt * 3.0);
+      if (autoCam) {
+        const s = STEPS[stepIdx];
+        camera.position.lerp(v3(...s.cam), dt * 2.6);
+        controls.target.lerp(v3(...s.tgt), dt * 3.0);
       }
-
       controls.update();
-      updateLabels();
+
+      if (showLabels) {
+        LABELS.forEach((l) => {
+          if ((l.id === 'stick' && !hotStick.visible) || (l.id === 'fuse' && !heroFuse.visible)) { l.el.style.opacity = 0; return; }
+          proj.copy(l.pos()).project(camera);
+          if (proj.z > 1) { l.el.style.opacity = 0; return; }
+          l.el.style.opacity = 1;
+          l.el.style.left = `${(proj.x * 0.5 + 0.5) * innerWidth}px`;
+          l.el.style.top = `${(-proj.y * 0.5 + 0.5) * innerHeight}px`;
+        });
+      }
       renderer.render(scene, camera);
     }
 
-    // Responsive resize
-    window.addEventListener('resize', () => {
-      camera.aspect = window.innerWidth / window.innerHeight;
-      camera.updateProjectionMatrix();
-      renderer.setSize(window.innerWidth, window.innerHeight);
-    });
-
-    // Inicializar al cargar
-    window.onload = function () {
-      updateUI();
-      animate();
-    };
+    onresize = () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); };
+    syncUI();
+    animate();
   </script>
 </body>
 </html>
