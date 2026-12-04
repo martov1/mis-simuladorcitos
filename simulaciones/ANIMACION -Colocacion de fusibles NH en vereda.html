@@ -154,133 +154,142 @@
   </div>
 
   <!-- BARRA SUPERIOR -->
-  <header class="fixed top-2.5 left-2.5 right-2.5 z-20 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
-    <!-- Título Técnico -->
-    <div class="glass rounded-2xl px-3.5 py-2 flex items-center gap-2.5 pointer-events-auto">
-      <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-red-600 to-amber-600 flex items-center justify-center shadow-lg shadow-red-600/25 flex-shrink-0">
-        <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/>
-        </svg>
-      </div>
+  <header id="top-bar" class="fixed top-3 left-3 z-20 flex flex-col items-start gap-2 pointer-events-none">
+    <!-- Píldora Compacta -->
+    <div class="glass rounded-full px-3.5 py-1.5 flex items-center gap-2 pointer-events-auto">
+      <span class="w-2.5 h-2.5 rounded-full bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.85)]"></span>
+      <h1 class="text-xs font-bold text-slate-100 tracking-tight">Caja Toma EDENOR · NH00</h1>
+      <div class="h-3.5 w-[1px] bg-slate-700 mx-0.5"></div>
+      <button id="btn-toggle-menu" class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-800/90 hover:bg-slate-700 text-sky-300 border border-slate-700 transition">
+        ⚙ Controles
+      </button>
+      <button id="btn-hide-ui" class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-800/90 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">
+        👁 Ocultar UI
+      </button>
+    </div>
+
+    <!-- Menú Desplegable Compacto (CERRADO por defecto) -->
+    <div id="controls-dropdown" class="hidden glass rounded-2xl p-3 w-80 sm:w-88 pointer-events-auto space-y-3 text-xs">
+      <!-- Selector de Cámaras -->
       <div>
-        <h1 class="text-xs sm:text-sm font-bold text-slate-100 leading-tight">Caja de Toma Primaria EDENOR · Manopla NH 1000V</h1>
-        <p class="text-[10px] sm:text-[11px] text-slate-400 leading-tight">Vereda Urbana · Siemens 3NA3 100A NH00 · 1° Borne Inferior → 2° Borne Superior</p>
-      </div>
-    </div>
-
-    <!-- Controles Superiores -->
-    <div class="glass rounded-2xl p-1.5 flex flex-wrap items-center gap-1.5 pointer-events-auto">
-      <!-- Control de Zoom Suave + Sensibilidad -->
-      <div class="flex items-center gap-1.5 bg-sky-500/15 border border-sky-400/40 rounded-xl px-2 py-1">
-        <span id="zoom-level-text" class="mono text-[11px] font-bold text-sky-300 w-[68px]">Zoom: 1.00x</span>
-        <button id="btn-zoom-out" class="w-5 h-5 rounded-md bg-slate-800 hover:bg-slate-700 text-sky-200 font-bold text-xs flex items-center justify-center border border-slate-600 transition" title="Alejar suavemente (-)">-</button>
-        <input id="zoom-sens-slider" type="range" min="5" max="100" value="22" step="1" class="mini-slider" title="Sensibilidad Scroll Zoom (5% a 100%)" />
-        <button id="btn-zoom-in" class="w-5 h-5 rounded-md bg-slate-800 hover:bg-slate-700 text-sky-200 font-bold text-xs flex items-center justify-center border border-slate-600 transition" title="Acercar suavemente (+)">+</button>
-        <span id="zoom-sens-val" class="mono text-[10px] text-slate-300 w-7 text-right">22%</span>
-      </div>
-
-      <!-- Transparencia Cabezal Crema (0% a 85%, defecto 48%) -->
-      <div class="flex items-center gap-1.5 bg-amber-500/15 border border-amber-400/40 rounded-xl px-2 py-1">
-        <span class="text-[11px] font-semibold text-amber-200">Transp. Cabezal</span>
-        <input id="transp-slider" type="range" min="0" max="85" value="48" step="1" class="mini-slider" title="Transparencia del cabezal crema/marfil (0% a 85%)" />
-        <span id="transp-val" class="mono text-[11px] font-semibold text-amber-300 w-7 text-right">48%</span>
-      </div>
-
-      <!-- Toggle Vereda: ON/OFF -->
-      <button id="btn-vereda" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold transition-all bg-emerald-500/20 text-emerald-300 border border-emerald-400/45" title="Mostrar u ocultar entorno de vereda urbana">
-        Vereda: ON
-      </button>
-
-      <!-- Rayos X Mordazas -->
-      <button id="btn-xray-bases" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold transition-all bg-slate-800/85 hover:bg-slate-700 text-slate-300 border border-slate-700" title="Ver interior de las bases y mordazas">
-        Rayos X Mordazas
-      </button>
-
-      <!-- Etiquetas 3D -->
-      <button id="btn-labels" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold transition-all bg-sky-500/20 text-sky-300 border border-sky-400/45" title="Mostrar u ocultar etiquetas 3D">
-        Etiquetas 3D
-      </button>
-
-      <!-- Ficha Técnica -->
-      <button id="btn-info" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold transition-all bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-400/45" title="Ficha Técnica EDENOR y Seguridad">
-        Ficha EDENOR
-      </button>
-    </div>
-  </header>
-
-  <!-- SELECTOR DE VISTAS RÁPIDAS (IZQUIERDA) -->
-  <nav class="fixed top-20 left-2.5 z-20 glass rounded-2xl p-1.5 flex flex-col gap-1 pointer-events-auto">
-    <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-2 pt-0.5">Cámaras</span>
-    <button data-cam="vereda" class="cam-btn text-left px-2.5 py-1.5 rounded-xl text-[11px] font-semibold bg-sky-500/25 text-sky-200 transition">General Vereda</button>
-    <button data-cam="manopla" class="cam-btn text-left px-2.5 py-1.5 rounded-xl text-[11px] font-semibold text-slate-300 hover:bg-slate-800 transition">Detalle Manopla</button>
-    <button data-cam="perfil" class="cam-btn text-left px-2.5 py-1.5 rounded-xl text-[11px] font-semibold text-emerald-300 hover:bg-slate-800 transition">Perfil Encastre 75°</button>
-    <button data-cam="caja" class="cam-btn text-left px-2.5 py-1.5 rounded-xl text-[11px] font-semibold text-amber-300 hover:bg-slate-800 transition">Interior Caja</button>
-    <button data-cam="frontal" class="cam-btn text-left px-2.5 py-1.5 rounded-xl text-[11px] font-semibold text-slate-300 hover:bg-slate-800 transition">Frontal</button>
-  </nav>
-
-  <!-- PANEL INFERIOR -->
-  <footer class="fixed bottom-2.5 left-2.5 right-2.5 z-20 flex flex-col items-center pointer-events-none gap-2">
-    <!-- Tarjeta Explicativa del Paso Activo -->
-    <div class="glass rounded-2xl px-4 py-2.5 w-full max-w-5xl pointer-events-auto flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-      <div class="flex items-start sm:items-center gap-2.5">
-        <span id="step-badge" class="mono text-[11px] font-bold px-2.5 py-0.5 rounded-md bg-red-500/20 text-red-300 border border-red-400/40 flex-shrink-0">PASO 1 / 7</span>
-        <div>
-          <h2 id="step-title" class="text-xs sm:text-sm font-bold text-white leading-snug">Paso 1: Alineación frente al Fusible NH00</h2>
-          <p id="step-desc" class="text-[11px] sm:text-xs text-slate-300 leading-snug">Las líneas guía punteadas alinean las ventanas rectangulares del cabezal crema con las orejas metálicas superior e inferior del fusible NH00 Siemens 3NA3.</p>
+        <div class="flex items-center justify-between mb-1.5">
+          <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Cámaras</span>
+          <button id="btn-auto-cam" class="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-sky-500/20 text-sky-300 border border-sky-400/40 transition">
+            Auto-Cámara: ON
+          </button>
+        </div>
+        <div class="grid grid-cols-3 gap-1">
+          <button data-cam="general" class="cam-btn px-2 py-1 rounded-lg text-[11px] font-semibold bg-sky-500/25 text-sky-200 border border-sky-400/30 transition">General</button>
+          <button data-cam="encastre" class="cam-btn px-2 py-1 rounded-lg text-[11px] font-semibold bg-slate-800/80 text-slate-300 hover:bg-slate-700 transition">Encastre</button>
+          <button data-cam="perfil" class="cam-btn px-2 py-1 rounded-lg text-[11px] font-semibold bg-slate-800/80 text-slate-300 hover:bg-slate-700 transition">Perfil 75°</button>
+          <button data-cam="manopla" class="cam-btn px-2 py-1 rounded-lg text-[11px] font-semibold bg-slate-800/80 text-slate-300 hover:bg-slate-700 transition">Manopla</button>
+          <button data-cam="vereda" class="cam-btn px-2 py-1 rounded-lg text-[11px] font-semibold bg-slate-800/80 text-slate-300 hover:bg-slate-700 transition">Vereda</button>
         </div>
       </div>
-      <div class="flex items-center gap-2 self-end sm:self-center flex-shrink-0">
-        <span id="lock-badge" class="mono text-[10px] font-bold px-2 py-0.5 rounded bg-slate-800 text-slate-400 border border-slate-700">ALINEANDO CABEZAL</span>
-        <button id="btn-auto-cam" class="px-2 py-1 rounded-lg text-[11px] font-semibold bg-sky-500/20 text-sky-300 border border-sky-400/40 transition">
-          Auto-Cámara: ON
+
+      <!-- Sliders Compactos -->
+      <div class="space-y-2 pt-1 border-t border-slate-700/60">
+        <!-- Transparencia Manopla -->
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-[11px] text-slate-300">Transp. Manopla</span>
+          <div class="flex items-center gap-1.5">
+            <input id="transp-slider" type="range" min="0" max="85" value="60" step="1" class="mini-slider" />
+            <span id="transp-val" class="mono text-[10px] text-amber-300 w-7 text-right">60%</span>
+          </div>
+        </div>
+
+        <!-- Sensibilidad Zoom Scroll -->
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-[11px] text-slate-300">Zoom Scroll (<span id="zoom-level-text" class="mono text-sky-300">1.00x</span>)</span>
+          <div class="flex items-center gap-1">
+            <button id="btn-zoom-out" class="w-5 h-5 rounded bg-slate-800 hover:bg-slate-700 text-sky-200 font-bold text-xs flex items-center justify-center border border-slate-600">-</button>
+            <input id="zoom-sens-slider" type="range" min="5" max="100" value="22" step="1" class="mini-slider" />
+            <button id="btn-zoom-in" class="w-5 h-5 rounded bg-slate-800 hover:bg-slate-700 text-sky-200 font-bold text-xs flex items-center justify-center border border-slate-600">+</button>
+            <span id="zoom-sens-val" class="mono text-[10px] text-slate-400 w-7 text-right">22%</span>
+          </div>
+        </div>
+
+        <!-- Selector Iluminación -->
+        <div>
+          <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Ambiente de Luz</span>
+          <div class="grid grid-cols-3 gap-1">
+            <button data-light="tarde" class="light-btn px-2 py-1 rounded-lg text-[10.5px] font-semibold bg-amber-500/25 text-amber-200 border border-amber-400/40 transition">Tarde Suave</button>
+            <button data-light="nublado" class="light-btn px-2 py-1 rounded-lg text-[10.5px] font-semibold bg-slate-800/80 text-slate-300 hover:bg-slate-700 transition">Día Nublado</button>
+            <button data-light="taller" class="light-btn px-2 py-1 rounded-lg text-[10.5px] font-semibold bg-slate-800/80 text-slate-300 hover:bg-slate-700 transition">Luz Taller</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Interruptores Rápidos + Ficha Técnica -->
+      <div class="grid grid-cols-2 gap-1.5 pt-1 border-t border-slate-700/60">
+        <button id="btn-xray-bases" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-800/85 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">
+          Rayos X Bases: OFF
+        </button>
+        <button id="btn-labels" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-800/85 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">
+          Etiquetas 3D: OFF
+        </button>
+        <button id="btn-vereda" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 transition">
+          Vereda: ON
+        </button>
+        <button id="btn-info" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-400/40 transition">
+          Ficha EDENOR
         </button>
       </div>
     </div>
+  </header>
 
-    <!-- Barra de Progreso + Botones [1] a [7] + Controles -->
-    <div class="glass rounded-2xl p-2.5 sm:p-3 w-full max-w-5xl pointer-events-auto">
-      <div class="flex items-center gap-2.5 mb-2">
-        <span id="pct-text" class="mono text-[11px] text-sky-300 w-9 text-right">0%</span>
-        <input id="scrubber" type="range" min="0" max="1000" value="0" step="1" class="scrubber" aria-label="Progreso continuo de la animación" />
-        <span class="mono text-[11px] text-slate-400 w-9">100%</span>
+  <!-- Botón flotante discreto cuando la UI está oculta -->
+  <button id="btn-show-ui" class="hidden fixed top-3 left-3 z-30 glass rounded-full px-3 py-1.5 text-xs font-semibold text-sky-300 hover:text-white border border-sky-400/40 shadow-lg pointer-events-auto transition">
+    👁 Mostrar UI
+  </button>
+
+  <!-- DOCK INFERIOR MINIMALISTA (<= 64px de alto) -->
+  <footer id="bottom-dock" class="fixed bottom-3 left-3 right-3 z-20 flex justify-center pointer-events-none">
+    <div class="relative glass rounded-2xl px-3.5 py-2 w-full max-w-3xl pointer-events-auto flex items-center gap-3">
+      <!-- Tooltip discreto con explicación detallada del paso -->
+      <div id="step-tooltip" class="hidden absolute bottom-full mb-2 right-0 left-0 sm:left-auto sm:w-96 glass rounded-xl p-3 text-xs text-slate-200 leading-relaxed shadow-2xl border border-sky-400/35 z-30">
+        <div class="flex items-center justify-between mb-1">
+          <span id="tooltip-step-tag" class="mono text-[10px] font-bold text-sky-300">DETALLE TÉCNICO</span>
+          <span id="lock-badge" class="mono text-[9.5px] font-bold px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">ALINEANDO</span>
+        </div>
+        <p id="step-desc" class="text-[11px] text-slate-300"></p>
       </div>
 
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <!-- Anterior / Play-Pausa / Siguiente -->
-        <div class="flex items-center gap-1.5">
-          <button id="btn-prev" class="px-2.5 py-1.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold flex items-center gap-1 transition">
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
-            <span class="hidden sm:inline">Anterior</span>
-          </button>
+      <!-- Controles de reproducción compactos -->
+      <div class="flex items-center gap-1 flex-shrink-0">
+        <button id="btn-prev" class="w-7 h-7 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-700 flex items-center justify-center transition" title="Paso anterior">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+        </button>
+        <button id="btn-play" class="w-8 h-8 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 flex items-center justify-center shadow-md shadow-sky-500/25 transition" title="Reproducir / Pausar">
+          <svg id="icon-play" class="w-4 h-4 hidden" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+          <svg id="icon-pause" class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+        </button>
+        <button id="btn-next" class="w-7 h-7 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-700 flex items-center justify-center transition" title="Paso siguiente">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+        </button>
+      </div>
 
-          <button id="btn-play" class="px-3.5 py-1.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-xs flex items-center gap-1.5 shadow-lg shadow-sky-500/25 transition">
-            <svg id="icon-play" class="w-3.5 h-3.5 hidden" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
-            <svg id="icon-pause" class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
-            <span id="play-label">Pausar</span>
-          </button>
-
-          <button id="btn-next" class="px-2.5 py-1.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold flex items-center gap-1 transition">
-            <span class="hidden sm:inline">Siguiente</span>
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
-          </button>
+      <!-- Barra de progreso con 7 puntos + Título compacto en 1 línea -->
+      <div class="flex-1 min-w-0 flex flex-col justify-center gap-1">
+        <div class="flex items-center justify-between gap-2">
+          <p id="step-title" class="text-[11px] sm:text-xs font-semibold text-slate-100 truncate">Paso 1/7: Alineación frente al Fusible NH00</p>
+          <div class="flex items-center gap-1.5 flex-shrink-0">
+            <span id="pct-text" class="mono text-[10px] text-sky-300">0%</span>
+            <button id="btn-step-help" class="w-4 h-4 rounded-full bg-slate-800 hover:bg-sky-500/30 text-sky-300 border border-slate-600 text-[10px] font-bold flex items-center justify-center transition" title="Ver explicación detallada">?</button>
+          </div>
         </div>
-
-        <!-- Botones [1] a [7] -->
-        <div class="flex items-center gap-1 flex-wrap">
-          <button data-step="0" class="step-pill px-2 py-1 rounded-lg text-[11px] font-semibold transition">[1] Alinear</button>
-          <button data-step="1" class="step-pill px-2 py-1 rounded-lg text-[11px] font-semibold transition">[2] Botón Rojo</button>
-          <button data-step="2" class="step-pill px-2 py-1 rounded-lg text-[11px] font-semibold transition">[3] Encastrar</button>
-          <button data-step="3" class="step-pill px-2 py-1 rounded-lg text-[11px] font-semibold transition">[4] Bloquear</button>
-          <button data-step="4" class="step-pill px-2 py-1 rounded-lg text-[11px] font-semibold transition">[5] Borne Inf.</button>
-          <button data-step="5" class="step-pill px-2 py-1 rounded-lg text-[11px] font-semibold transition">[6] Borne Sup.</button>
-          <button data-step="6" class="step-pill px-2 py-1 rounded-lg text-[11px] font-semibold transition">[7] Liberar</button>
-        </div>
-
-        <!-- Selector de Velocidad -->
-        <div class="flex items-center gap-1 bg-slate-900/80 p-1 rounded-xl border border-slate-700/80">
-          <button data-speed="0.5" class="speed-btn px-2 py-0.5 rounded-lg text-[11px] font-semibold text-slate-400 hover:text-white transition">0.5x</button>
-          <button data-speed="1" class="speed-btn px-2 py-0.5 rounded-lg text-[11px] font-semibold bg-sky-500/25 text-sky-300 transition">1x</button>
-          <button data-speed="1.5" class="speed-btn px-2 py-0.5 rounded-lg text-[11px] font-semibold text-slate-400 hover:text-white transition">1.5x</button>
+        <div class="relative flex items-center h-3.5">
+          <input id="scrubber" type="range" min="0" max="1000" value="0" step="1" class="scrubber relative z-10" aria-label="Progreso continuo" />
+          <!-- 7 Puntos clicables de paso -->
+          <div class="absolute inset-x-1.5 flex justify-between pointer-events-none z-20">
+            <button data-step="0" class="step-pill pointer-events-auto w-2.5 h-2.5 rounded-full bg-red-400 ring-2 ring-slate-900 transition" title="Paso 1"></button>
+            <button data-step="1" class="step-pill pointer-events-auto w-2.5 h-2.5 rounded-full bg-slate-500 ring-2 ring-slate-900 transition" title="Paso 2"></button>
+            <button data-step="2" class="step-pill pointer-events-auto w-2.5 h-2.5 rounded-full bg-slate-500 ring-2 ring-slate-900 transition" title="Paso 3"></button>
+            <button data-step="3" class="step-pill pointer-events-auto w-2.5 h-2.5 rounded-full bg-slate-500 ring-2 ring-slate-900 transition" title="Paso 4"></button>
+            <button data-step="4" class="step-pill pointer-events-auto w-2.5 h-2.5 rounded-full bg-slate-500 ring-2 ring-slate-900 transition" title="Paso 5"></button>
+            <button data-step="5" class="step-pill pointer-events-auto w-2.5 h-2.5 rounded-full bg-slate-500 ring-2 ring-slate-900 transition" title="Paso 6"></button>
+            <button data-step="6" class="step-pill pointer-events-auto w-2.5 h-2.5 rounded-full bg-slate-500 ring-2 ring-slate-900 transition" title="Paso 7"></button>
+          </div>
         </div>
       </div>
     </div>
@@ -322,14 +331,14 @@
 
     try {
       // =======================================================================
-      // 1. ESCENA, CÁMARA, RENDERER E ILUMINACIÓN DIURNA URBANA
+      // 1. ESCENA, CÁMARA, RENDERER E ILUMINACIÓN EQUILIBRADA (SIN SOBREEXPOSICIÓN)
       // =======================================================================
       const container = document.getElementById('canvas-container');
       const scene = new THREE.Scene();
-      const SKY_COLOR = new THREE.Color(0x9ec5e6);
+      const SKY_COLOR = new THREE.Color(0x7c98b6);
       const ISOLATED_BG = new THREE.Color(0x0b1220);
       scene.background = SKY_COLOR.clone();
-      scene.fog = new THREE.FogExp2(0xb8d4eb, 0.045);
+      scene.fog = new THREE.FogExp2(0x8aa3be, 0.055);
 
       const camera = new THREE.PerspectiveCamera(39, window.innerWidth / window.innerHeight, 0.01, 60);
       camera.position.set(0.42, 0.14, 0.56);
@@ -340,15 +349,15 @@
       renderer.shadowMap.enabled = true;
       renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 1.15;
+      renderer.toneMappingExposure = 0.82;
       container.appendChild(renderer.domElement);
 
-      // Iluminación natural diurna de vereda + luz de detalle en la caja
-      const hemiLight = new THREE.HemisphereLight(0xeef6ff, 0x6b7280, 1.25);
+      // Iluminación controlada y cinematográfica
+      const hemiLight = new THREE.HemisphereLight(0x8ba8c7, 0x4a453e, 0.55);
       scene.add(hemiLight);
 
-      const sunLight = new THREE.DirectionalLight(0xfff9ed, 2.25);
-      sunLight.position.set(2.4, 3.8, 2.6);
+      const sunLight = new THREE.DirectionalLight(0xfff1dc, 1.35);
+      sunLight.position.set(2.4, 3.6, 2.2);
       sunLight.castShadow = true;
       sunLight.shadow.mapSize.set(2048, 2048);
       sunLight.shadow.camera.near = 0.2;
@@ -357,15 +366,15 @@
       sunLight.shadow.camera.right = 2.8;
       sunLight.shadow.camera.top = 2.8;
       sunLight.shadow.camera.bottom = -2.8;
-      sunLight.shadow.bias = -0.0003;
+      sunLight.shadow.bias = -0.0004;
       scene.add(sunLight);
 
-      const fillLight = new THREE.DirectionalLight(0xbae6fd, 0.95);
-      fillLight.position.set(-2.2, 1.4, 1.8);
+      const fillLight = new THREE.DirectionalLight(0x9ec0e6, 0.40);
+      fillLight.position.set(-2.2, 1.3, 1.8);
       scene.add(fillLight);
 
-      const boxDetailLight = new THREE.PointLight(0xfffbeb, 0.85, 0.95);
-      boxDetailLight.position.set(0.05, 0.08, 0.26);
+      const boxDetailLight = new THREE.PointLight(0xffe8c2, 0.32, 0.75);
+      boxDetailLight.position.set(0.03, 0.06, 0.22);
       scene.add(boxDetailLight);
 
       // =======================================================================
@@ -447,12 +456,12 @@
         for (let r = 0; r < cols; r++) {
           for (let col = 0; col < cols; col++) {
             const isVanilla = (r + col) % 2 === 0;
-            ctx.fillStyle = isVanilla ? '#d6ccb8' : '#9ca3af';
-            const pad = 3;
+            ctx.fillStyle = isVanilla ? '#bfb39b' : '#7f8792';
+            const pad = 4;
             ctx.fillRect(col * tileSize + pad, r * tileSize + pad, tileSize - pad * 2, tileSize - pad * 2);
 
             // Ranuras calcáreas típicas de vereda
-            ctx.strokeStyle = isVanilla ? 'rgba(120, 113, 108, 0.25)' : 'rgba(55, 65, 81, 0.25)';
+            ctx.strokeStyle = isVanilla ? 'rgba(87, 83, 78, 0.32)' : 'rgba(31, 41, 55, 0.34)';
             ctx.lineWidth = 1.5;
             for (let g = 1; g < 4; g++) {
               const offset = (tileSize / 4) * g;
@@ -484,11 +493,11 @@
         const c = document.createElement('canvas');
         c.width = 512; c.height = 512;
         const ctx = c.getContext('2d');
-        ctx.fillStyle = '#d4cfc7';
+        ctx.fillStyle = '#b8afa2';
         ctx.fillRect(0, 0, 512, 512);
         for (let i = 0; i < 14000; i++) {
-          const v = 188 + Math.floor(Math.random() * 38);
-          ctx.fillStyle = `rgb(${v},${v - 4},${v - 10})`;
+          const v = 158 + Math.floor(Math.random() * 34);
+          ctx.fillStyle = `rgb(${v},${v - 6},${v - 14})`;
           ctx.fillRect(Math.random() * 512, Math.random() * 512, 2, 2);
         }
         const tex = new THREE.CanvasTexture(c);
@@ -522,12 +531,20 @@
         c.width = 512; c.height = 640;
         const ctx = c.getContext('2d');
 
-        ctx.fillStyle = '#f4efe4';
+        ctx.fillStyle = '#dfd3be';
         ctx.fillRect(0, 0, 512, 640);
-        for (let i = 0; i < 2500; i++) {
-          ctx.fillStyle = 'rgba(110,90,60,0.03)';
+        for (let i = 0; i < 3000; i++) {
+          ctx.fillStyle = 'rgba(90,72,48,0.045)';
           ctx.fillRect(Math.random() * 512, Math.random() * 640, 2, 2);
         }
+        // Sombreado sutil de bordes cerámicos para mayor relieve
+        const grad = ctx.createLinearGradient(0, 0, 512, 0);
+        grad.addColorStop(0, 'rgba(60,48,32,0.14)');
+        grad.addColorStop(0.12, 'rgba(60,48,32,0)');
+        grad.addColorStop(0.88, 'rgba(60,48,32,0)');
+        grad.addColorStop(1, 'rgba(60,48,32,0.14)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 512, 640);
 
         ctx.fillStyle = '#0f172a';
         ctx.textAlign = 'center';
@@ -679,109 +696,109 @@
           roughness: 0.92
         }),
         treeFoliage: new THREE.MeshStandardMaterial({
-          color: 0x2f6f3e,
-          roughness: 0.78
+          color: 0x2f5d38,
+          roughness: 0.86
         }),
         streetLampGrey: new THREE.MeshStandardMaterial({
-          color: 0x374151,
-          roughness: 0.45,
+          color: 0x4b5563,
+          roughness: 0.55,
           metalness: 0.65
         }),
         coneYellow: new THREE.MeshStandardMaterial({
-          color: 0xf59e0b,
-          roughness: 0.38
+          color: 0xfacc15,
+          roughness: 0.45
         }),
         coneBlack: new THREE.MeshStandardMaterial({
-          color: 0x111827,
-          roughness: 0.55
+          color: 0x18181b,
+          roughness: 0.65
         }),
-        neighborWallA: new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.85 }),
-        neighborWallB: new THREE.MeshStandardMaterial({ color: 0xd6c7b2, roughness: 0.85 }),
+        neighborWallA: new THREE.MeshStandardMaterial({ color: 0x9aa5b4, roughness: 0.88 }),
+        neighborWallB: new THREE.MeshStandardMaterial({ color: 0xa89984, roughness: 0.88 }),
         prfvGrey: new THREE.MeshStandardMaterial({
-          color: 0x94a0ad,
-          roughness: 0.42,
-          metalness: 0.12
+          color: 0x6f7b88,
+          roughness: 0.48,
+          metalness: 0.14
         }),
         insulatorBase: new THREE.MeshStandardMaterial({
-          color: 0x1e2530,
-          roughness: 0.44,
+          color: 0x161c24,
+          roughness: 0.46,
           metalness: 0.12,
           transparent: true,
           opacity: 1.0
         }),
         silverCopper: new THREE.MeshStandardMaterial({
-          color: 0xeaf1f8,
-          roughness: 0.18,
-          metalness: 0.94
-        }),
-        pureCopper: new THREE.MeshStandardMaterial({
-          color: 0xd9733b,
-          roughness: 0.25,
+          color: 0xcbd5e1,
+          roughness: 0.24,
           metalness: 0.90
         }),
-        galvanized: new THREE.MeshStandardMaterial({
-          color: 0xcbd5e1,
+        pureCopper: new THREE.MeshStandardMaterial({
+          color: 0xc8642c,
           roughness: 0.28,
           metalness: 0.88
         }),
+        galvanized: new THREE.MeshStandardMaterial({
+          color: 0xa8b5c4,
+          roughness: 0.32,
+          metalness: 0.85
+        }),
         springSteel: new THREE.MeshStandardMaterial({
-          color: 0xd8e1ec,
-          roughness: 0.22,
-          metalness: 0.92
+          color: 0xbac6d4,
+          roughness: 0.26,
+          metalness: 0.88
         }),
         fuseCeramic: new THREE.MeshStandardMaterial({
-          color: 0xf4efe4,
-          roughness: 0.30,
+          color: 0xdfd3be,
+          roughness: 0.38,
           metalness: 0.04
         }),
         fuseFront: new THREE.MeshStandardMaterial({
           map: createSiemensNHTexture(),
-          roughness: 0.30,
+          roughness: 0.38,
           metalness: 0.04
         }),
         redIndicator: new THREE.MeshStandardMaterial({
-          color: 0xef4444,
-          roughness: 0.25,
+          color: 0xdc2626,
+          roughness: 0.30,
           emissive: 0x7f1d1d,
-          emissiveIntensity: 0.45
+          emissiveIntensity: 0.35
         }),
         // 4 MATERIALES REALISTAS DE LA MANOPLA (REFERENCIA REAL)
         manoplaBlackGrip: new THREE.MeshStandardMaterial({
-          color: 0x15171a,
-          roughness: 0.36,
+          color: 0x141619,
+          roughness: 0.38,
           metalness: 0.08
         }),
         manoplaRedButton: new THREE.MeshPhysicalMaterial({
-          color: 0xdc221c,
-          roughness: 0.24,
+          color: 0xc81e19,
+          roughness: 0.28,
           metalness: 0.05,
-          clearcoat: 0.65,
-          clearcoatRoughness: 0.15
+          clearcoat: 0.5,
+          clearcoatRoughness: 0.2
         }),
         manoplaPolycarbonate: new THREE.MeshPhysicalMaterial({
-          color: 0xf8fafc,
-          roughness: 0.08,
+          color: 0xdbeafe,
+          roughness: 0.12,
           metalness: 0.0,
-          clearcoat: 1.0,
-          clearcoatRoughness: 0.05,
+          clearcoat: 0.7,
+          clearcoatRoughness: 0.12,
           transparent: true,
-          opacity: 0.24,
+          opacity: 0.20,
           depthWrite: false,
           side: THREE.DoubleSide
         }),
         manoplaShieldLabel: new THREE.MeshBasicMaterial({
           map: createShieldMarkingTexture(),
           transparent: true,
-          opacity: 0.75,
+          opacity: 0.65,
           depthWrite: false
         }),
         manoplaCreamHead: new THREE.MeshPhysicalMaterial({
-          color: 0xe5d6ba,
-          roughness: 0.34,
+          color: 0xd4c6ad,
+          roughness: 0.42,
           metalness: 0.04,
-          clearcoat: 0.35,
+          clearcoat: 0.22,
           transparent: true,
-          opacity: 0.52, // 48% transparencia por defecto
+          opacity: 0.40, // 60% transparencia por defecto
           depthWrite: false,
           side: THREE.DoubleSide
         }),
@@ -1544,11 +1561,11 @@
       ];
 
       const CAM_PRESETS = {
-        vereda: { pos: new THREE.Vector3(0.68, 0.22, 1.05), target: new THREE.Vector3(0.0, -0.18, 0.25) },
-        manopla: { pos: new THREE.Vector3(0.23, 0.07, 0.35), target: new THREE.Vector3(0.02, 0.01, 0.25) },
+        general: { pos: new THREE.Vector3(0.42, 0.14, 0.56), target: new THREE.Vector3(0.0, 0.01, 0.12) },
+        encastre: { pos: new THREE.Vector3(0.24, 0.05, 0.26), target: new THREE.Vector3(-0.015, 0.03, -0.02) },
         perfil: { pos: new THREE.Vector3(0.38, 0.04, 0.06), target: new THREE.Vector3(-0.015, 0.02, 0.02) },
-        caja: { pos: new THREE.Vector3(0.24, 0.05, 0.26), target: new THREE.Vector3(-0.015, 0.03, -0.02) },
-        frontal: { pos: new THREE.Vector3(0.0, 0.05, 0.58), target: new THREE.Vector3(0.0, 0.01, 0.05) }
+        manopla: { pos: new THREE.Vector3(0.23, 0.07, 0.35), target: new THREE.Vector3(0.02, 0.01, 0.25) },
+        vereda: { pos: new THREE.Vector3(0.68, 0.22, 1.05), target: new THREE.Vector3(0.0, -0.18, 0.25) }
       };
 
       // =======================================================================
@@ -1748,21 +1765,20 @@
       let speed = 1.0;
       let autoCam = true;
       let manualCamPreset = null;
-      let showLabels = true;
+      let showLabels = false;
       let isBasesXRay = false;
       let showVereda = true;
 
+      labelsLayer.style.display = 'none';
+
       const scrubber = document.getElementById('scrubber');
       const pctText = document.getElementById('pct-text');
-      const stepBadge = document.getElementById('step-badge');
       const stepTitle = document.getElementById('step-title');
       const stepDesc = document.getElementById('step-desc');
       const lockBadge = document.getElementById('lock-badge');
       const iconPlay = document.getElementById('icon-play');
       const iconPause = document.getElementById('icon-pause');
-      const playLabel = document.getElementById('play-label');
       const stepPills = document.querySelectorAll('.step-pill');
-      const speedBtns = document.querySelectorAll('.speed-btn');
 
       function getStepIndex(u) {
         for (let i = 0; i < STEPS.length; i++) {
@@ -1776,33 +1792,65 @@
         const s = STEPS[idx];
         scrubber.value = Math.round(progress * 1000);
         pctText.textContent = `${Math.round(progress * 100)}%`;
-        stepBadge.textContent = `PASO ${idx + 1} / 7`;
-        stepTitle.textContent = s.title;
+        stepTitle.textContent = s.title.replace(/^Paso \d+:/, `Paso ${idx + 1}/7:`);
         stepDesc.textContent = s.desc;
 
         lockBadge.textContent = s.lockText;
         lockBadge.className = s.lockActive
-          ? 'mono text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-400/45'
-          : 'mono text-[10px] font-bold px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700';
+          ? 'mono text-[9.5px] font-bold px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-400/45'
+          : 'mono text-[9.5px] font-bold px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700';
 
-        stepPills.forEach((btn, i) => {
-          btn.className = i === idx
-            ? 'step-pill px-2 py-1 rounded-lg text-[11px] font-bold bg-red-500/25 text-red-200 border border-red-400/50 transition'
-            : 'step-pill px-2 py-1 rounded-lg text-[11px] font-semibold bg-slate-800/80 text-slate-300 hover:bg-slate-700 border border-slate-700/80 transition';
+        stepPills.forEach((dot, i) => {
+          dot.className = i === idx
+            ? 'step-pill pointer-events-auto w-3 h-3 rounded-full bg-red-400 ring-2 ring-slate-900 scale-110 transition'
+            : i < idx
+              ? 'step-pill pointer-events-auto w-2.5 h-2.5 rounded-full bg-sky-400 ring-2 ring-slate-900 transition'
+              : 'step-pill pointer-events-auto w-2.5 h-2.5 rounded-full bg-slate-500 ring-2 ring-slate-900 transition';
         });
 
         iconPlay.classList.toggle('hidden', isPlaying);
         iconPause.classList.toggle('hidden', !isPlaying);
-        playLabel.textContent = isPlaying ? 'Pausar' : 'Reproducir';
       }
+
+      // Menú desplegable "⚙ Controles"
+      const controlsDropdown = document.getElementById('controls-dropdown');
+      const btnToggleMenu = document.getElementById('btn-toggle-menu');
+      btnToggleMenu.addEventListener('click', () => {
+        controlsDropdown.classList.toggle('hidden');
+      });
+
+      // Ocultar / Mostrar UI completa
+      const topBar = document.getElementById('top-bar');
+      const bottomDock = document.getElementById('bottom-dock');
+      const btnShowUi = document.getElementById('btn-show-ui');
+      document.getElementById('btn-hide-ui').addEventListener('click', () => {
+        topBar.classList.add('hidden');
+        bottomDock.classList.add('hidden');
+        btnShowUi.classList.remove('hidden');
+      });
+      btnShowUi.addEventListener('click', () => {
+        topBar.classList.remove('hidden');
+        bottomDock.classList.remove('hidden');
+        btnShowUi.classList.add('hidden');
+      });
+
+      // Tooltip explicativo del paso ("?")
+      const stepTooltip = document.getElementById('step-tooltip');
+      const btnStepHelp = document.getElementById('btn-step-help');
+      btnStepHelp.addEventListener('click', (e) => {
+        e.stopPropagation();
+        stepTooltip.classList.toggle('hidden');
+      });
+      btnStepHelp.addEventListener('mouseenter', () => stepTooltip.classList.remove('hidden'));
+      btnStepHelp.addEventListener('mouseleave', () => stepTooltip.classList.add('hidden'));
 
       function setAutoCam(active) {
         autoCam = active;
         const btn = document.getElementById('btn-auto-cam');
         btn.textContent = autoCam ? 'Auto-Cámara: ON' : 'Auto-Cámara: OFF';
         btn.className = autoCam
-          ? 'px-2 py-1 rounded-lg text-[11px] font-semibold bg-sky-500/20 text-sky-300 border border-sky-400/40 transition'
-          : 'px-2 py-1 rounded-lg text-[11px] font-semibold bg-slate-800 text-slate-400 border border-slate-700 transition';
+          ? 'px-2 py-0.5 rounded-md text-[10px] font-semibold bg-sky-500/20 text-sky-300 border border-sky-400/40 transition'
+          : 'px-2 py-0.5 rounded-md text-[10px] font-semibold bg-slate-800 text-slate-400 border border-slate-700 transition';
       }
 
       document.getElementById('btn-auto-cam').addEventListener('click', () => {
@@ -1846,14 +1894,47 @@
         updateUI();
       });
 
-      speedBtns.forEach((btn) => {
+      // Selector de Ambiente de Luz
+      const lightBtns = document.querySelectorAll('.light-btn');
+      const LIGHT_MODES = {
+        tarde: {
+          sky: 0x7c98b6, fog: 0x8aa3be, exposure: 0.82,
+          hemiSky: 0x8ba8c7, hemiGround: 0x4a453e, hemiInt: 0.55,
+          sunColor: 0xfff1dc, sunInt: 1.35, fillColor: 0x9ec0e6, fillInt: 0.40
+        },
+        nublado: {
+          sky: 0x6f8296, fog: 0x7c8fa3, exposure: 0.80,
+          hemiSky: 0x9fb3c8, hemiGround: 0x474a4f, hemiInt: 0.72,
+          sunColor: 0xe2e8f0, sunInt: 0.85, fillColor: 0x94a3b8, fillInt: 0.55
+        },
+        taller: {
+          sky: 0x1e293b, fog: 0x1e293b, exposure: 0.86,
+          hemiSky: 0x93c5fd, hemiGround: 0x334155, hemiInt: 0.60,
+          sunColor: 0xfef3c7, sunInt: 1.45, fillColor: 0x7dd3fc, fillInt: 0.48
+        }
+      };
+
+      lightBtns.forEach((btn) => {
         btn.addEventListener('click', () => {
-          speed = parseFloat(btn.dataset.speed);
-          speedBtns.forEach((b) => {
-            const act = parseFloat(b.dataset.speed) === speed;
+          const mode = LIGHT_MODES[btn.dataset.light];
+          if (!mode) return;
+          renderer.toneMappingExposure = mode.exposure;
+          hemiLight.color.setHex(mode.hemiSky);
+          hemiLight.groundColor.setHex(mode.hemiGround);
+          hemiLight.intensity = mode.hemiInt;
+          sunLight.color.setHex(mode.sunColor);
+          sunLight.intensity = mode.sunInt;
+          fillLight.color.setHex(mode.fillColor);
+          fillLight.intensity = mode.fillInt;
+          if (showVereda) {
+            scene.background.setHex(mode.sky);
+            scene.fog = new THREE.FogExp2(mode.fog, 0.055);
+          }
+          lightBtns.forEach((b) => {
+            const act = b === btn;
             b.className = act
-              ? 'speed-btn px-2 py-0.5 rounded-lg text-[11px] font-semibold bg-sky-500/25 text-sky-300 transition'
-              : 'speed-btn px-2 py-0.5 rounded-lg text-[11px] font-semibold text-slate-400 hover:text-white transition';
+              ? 'light-btn px-2 py-1 rounded-lg text-[10.5px] font-semibold bg-amber-500/25 text-amber-200 border border-amber-400/40 transition'
+              : 'light-btn px-2 py-1 rounded-lg text-[10.5px] font-semibold bg-slate-800/80 text-slate-300 hover:bg-slate-700 transition';
           });
         });
       });
@@ -1879,7 +1960,7 @@
         targetRadius = THREE.MathUtils.clamp(targetRadius * 1.14, MIN_ZOOM_DIST, MAX_ZOOM_DIST);
       });
 
-      // Transparencia Cabezal Crema (0% a 85%, defecto 48% -> opacidad 0.52)
+      // Transparencia Cabezal Crema (0% a 85%, defecto 60% -> opacidad 0.40)
       const transpSlider = document.getElementById('transp-slider');
       const transpVal = document.getElementById('transp-val');
       function applyCreamHeadTransparency(transpPct) {
@@ -1900,22 +1981,23 @@
         showVereda = !showVereda;
         urbanEnvGroup.visible = showVereda;
         scene.background = showVereda ? SKY_COLOR : ISOLATED_BG;
-        scene.fog = showVereda ? new THREE.FogExp2(0xb8d4eb, 0.045) : null;
+        scene.fog = showVereda ? new THREE.FogExp2(0x8aa3be, 0.055) : null;
         btnVereda.textContent = showVereda ? 'Vereda: ON' : 'Vereda: OFF';
         btnVereda.className = showVereda
-          ? 'px-2.5 py-1.5 rounded-xl text-xs font-semibold transition-all bg-emerald-500/20 text-emerald-300 border border-emerald-400/45'
-          : 'px-2.5 py-1.5 rounded-xl text-xs font-semibold transition-all bg-slate-800/85 text-slate-400 border border-slate-700';
+          ? 'px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 transition'
+          : 'px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-800/85 text-slate-400 border border-slate-700 transition';
       });
 
-      // Toggle Rayos X Mordazas
+      // Toggle Rayos X Bases
       const btnXrayBases = document.getElementById('btn-xray-bases');
       btnXrayBases.addEventListener('click', () => {
         isBasesXRay = !isBasesXRay;
         mats.insulatorBase.opacity = isBasesXRay ? 0.25 : 1.0;
         mats.insulatorBase.depthWrite = !isBasesXRay;
+        btnXrayBases.textContent = isBasesXRay ? 'Rayos X Bases: ON' : 'Rayos X Bases: OFF';
         btnXrayBases.className = isBasesXRay
-          ? 'px-2.5 py-1.5 rounded-xl text-xs font-semibold transition-all bg-sky-500/25 text-sky-200 border border-sky-400/50'
-          : 'px-2.5 py-1.5 rounded-xl text-xs font-semibold transition-all bg-slate-800/85 hover:bg-slate-700 text-slate-300 border border-slate-700';
+          ? 'px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-sky-500/25 text-sky-200 border border-sky-400/50 transition'
+          : 'px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-800/85 hover:bg-slate-700 text-slate-300 border border-slate-700 transition';
       });
 
       // Etiquetas 3D
@@ -1923,9 +2005,10 @@
       btnLabels.addEventListener('click', () => {
         showLabels = !showLabels;
         labelsLayer.style.display = showLabels ? 'block' : 'none';
+        btnLabels.textContent = showLabels ? 'Etiquetas 3D: ON' : 'Etiquetas 3D: OFF';
         btnLabels.className = showLabels
-          ? 'px-2.5 py-1.5 rounded-xl text-xs font-semibold transition-all bg-sky-500/20 text-sky-300 border border-sky-400/45'
-          : 'px-2.5 py-1.5 rounded-xl text-xs font-semibold transition-all bg-slate-800/85 text-slate-400 border border-slate-700';
+          ? 'px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-sky-500/20 text-sky-300 border border-sky-400/45 transition'
+          : 'px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-800/85 text-slate-400 border border-slate-700 transition';
       });
 
       // Cámaras rápidas
@@ -1937,7 +2020,12 @@
             setAutoCam(false);
             manualCamPreset = preset;
             targetRadius = preset.pos.distanceTo(preset.target);
-            camBtns.forEach((b) => b.classList.toggle('bg-sky-500/25', b === btn));
+            camBtns.forEach((b) => {
+              const act = b === btn;
+              b.className = act
+                ? 'cam-btn px-2 py-1 rounded-lg text-[11px] font-semibold bg-sky-500/25 text-sky-200 border border-sky-400/30 transition'
+                : 'cam-btn px-2 py-1 rounded-lg text-[11px] font-semibold bg-slate-800/80 text-slate-300 hover:bg-slate-700 transition';
+            });
           }
         });
       });
@@ -2029,7 +2117,7 @@
         renderer.setSize(window.innerWidth, window.innerHeight);
       });
 
-      applyCreamHeadTransparency(48);
+      applyCreamHeadTransparency(60);
       updateUI();
       animate();
     } catch (err) {
