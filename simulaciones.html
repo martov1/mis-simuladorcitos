@@ -9,18 +9,43 @@ layout: null
 <style>
   body { max-width: 48rem; margin: 4rem auto; padding: 0 1rem; font: 1.1rem system-ui, sans-serif; }
   a { color: #0759b5; }
+  .categoria { margin-top: 2rem; }
+  .categoria h2 { border-bottom: 1px solid #ccc; padding-bottom: .35rem; }
+  .categoria ul { padding-left: 1.25rem; }
 </style>
 <h1>Simulaciones</h1>
-<ul>
 {% assign files = site.static_files | where_exp: "file", "file.path contains '/simulaciones/'" | sort: "path" %}
 {% assign count = 0 %}
+{% assign categoria_actual = "" %}
 {% for file in files %}
   {% if file.extname == ".html" %}
     {% assign count = count | plus: 1 %}
-    <li><a href="{{ file.path | relative_url }}">{{ file.name | escape }}</a></li>
+    {% assign nombre = file.name | remove: ".html" %}
+    {% if nombre contains " - " %}
+      {% assign partes = nombre | split: " - " %}
+      {% assign categoria = partes | first | strip %}
+      {% assign titulo = nombre | remove_first: categoria | remove_first: " - " %}
+    {% else %}
+      {% assign categoria = "Otros" %}
+      {% assign titulo = nombre %}
+    {% endif %}
+    {% if categoria == "" %}
+      {% assign categoria = "Otros" %}
+      {% assign titulo = nombre %}
+    {% endif %}
+
+    {% unless categoria == categoria_actual %}
+      {% unless categoria_actual == "" %}</ul></section>{% endunless %}
+      <section class="categoria">
+        <h2>{{ categoria | escape }}</h2>
+        <ul>
+      {% assign categoria_actual = categoria %}
+    {% endunless %}
+
+    <li><a href="{{ file.path | relative_url }}">{{ titulo | escape }}</a></li>
   {% endif %}
 {% endfor %}
-</ul>
+{% if count > 0 %}</ul></section>{% endif %}
 {% if count == 0 %}<p>Aún no hay simulaciones.</p>{% endif %}
 <p><a href="{{ '/' | relative_url }}">Volver al inicio</a></p>
 </html>
